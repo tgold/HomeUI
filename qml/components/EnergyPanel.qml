@@ -13,9 +13,86 @@ Rectangle {
     property string batteryItem: ""
     property string pvDayItem: ""
     property string consumptionDayItem: ""
+    property var meterHistory: null
+    property bool active: true
     property int stateRevision: openhab ? openhab.stateRevision : 0
 
-    readonly property bool hasDayMetrics: pvDayItem.length > 0 || consumptionDayItem.length > 0
+    readonly property var influx: typeof influxHistoryClient !== "undefined" ? influxHistoryClient : null
+    readonly property var meters: meterHistory && meterHistory.meters ? meterHistory.meters : []
+    readonly property bool useMeterHistory: meters.length > 0
+    property int counterRequestId: 0
+    property string counterDay: ""
+    property var counterDeltas: ({})
+    property double lastCounterRequestAt: 0
+
+    function refreshMeterHistory() {
+        var day = Qt.formatDate(new Date(), "yyyy-MM-dd")
+        if (day !== counterDay) {
+            counterDay = day
+            counterDeltas = ({})
+            lastCounterRequestAt = 0
+        }
+        var now = Date.now()
+        if (counterRequestId !== 0 || now - lastCounterRequestAt < meterRefreshTimer.interval) {
+            return
+        }
+
+        var items = []
+        for (var meter of meters) {
+            for (var item of [meter.importHt, meter.importNt, meter["export"]]) {
+                if (typeof item === "string" && item.length > 0 && items.indexOf(item) < 0) {
+                    items.push(item)
+                }
+            }
+        }
+        counterRequestId = influx.fetchDailyCounterDeltas(items, meterHistory.bucket || "",
+                                                         meterHistory.retentionPolicy || "")
+        lastCounterRequestAt = now
+    }
+
+    function dailyMeterValue(isExport) {
+        var highest = 0
+        for (var meter of meters) {
+            var delta = isExport ? counterDeltas[meter["export"]]
+                                 : counterDeltas[meter.importHt] + counterDeltas[meter.importNt]
+            if (!Number.isFinite(delta)) {
+                return "—"
+            }
+            highest = Math.max(highest, delta)
+        }
+        return Fmt.energy(highest + " kWh")
+    }
+
+    onMeterHistoryChanged: {
+        counterRequestId = 0
+        counterDeltas = ({})
+        lastCounterRequestAt = 0
+        if (meterRefreshTimer && meterRefreshTimer.running) {
+            meterRefreshTimer.restart()
+        }
+    }
+
+    Timer {
+        id: meterRefreshTimer
+        interval: 5 * 60 * 1000
+        repeat: true
+        triggeredOnStart: true
+        running: root.active && root.useMeterHistory && root.influx !== null
+        onTriggered: root.refreshMeterHistory()
+    }
+
+    Connections {
+        target: root.influx
+
+        function onDailyCounterDeltasReady(requestId, day, deltas) {
+            if (requestId !== root.counterRequestId) {
+                return
+            }
+            root.counterRequestId = 0
+            root.counterDay = Qt.formatDate(new Date(), "yyyy-MM-dd")
+            root.counterDeltas = day === root.counterDay ? deltas : ({})
+        }
+    }
 
     function itemState(itemName, fallback) {
         stateRevision
@@ -109,17 +186,19 @@ Rectangle {
             }
 
             MetricRow {
-                visible: root.pvDayItem.length > 0
-                label: "PV heute"
-                value: Fmt.energy(root.itemState(root.pvDayItem, "12.3 kWh"))
+                visible: root.useMeterHistory || root.pvDayItem.length > 0
+                label: root.useMeterHistory ? "Einspeisung heute" : "PV heute"
+                value: root.useMeterHistory ? root.dailyMeterValue(true)
+                                            : Fmt.energy(root.itemState(root.pvDayItem, "12.3 kWh"))
                 detail: "today"
                 Layout.fillWidth: true
             }
 
             MetricRow {
-                visible: root.consumptionDayItem.length > 0
-                label: "Verbrauch heute"
-                value: Fmt.energy(root.itemState(root.consumptionDayItem, "18.4 kWh"))
+                visible: root.useMeterHistory || root.consumptionDayItem.length > 0
+                label: root.useMeterHistory ? "Netzbezug heute" : "Verbrauch heute"
+                value: root.useMeterHistory ? root.dailyMeterValue(false)
+                                            : Fmt.energy(root.itemState(root.consumptionDayItem, "18.4 kWh"))
                 detail: "today"
                 Layout.fillWidth: true
             }

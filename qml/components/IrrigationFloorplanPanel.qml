@@ -34,7 +34,6 @@ Rectangle {
         if (!influx) {
             return false
         }
-        applyHistoryConfig()
         return influx.configured
     }
     readonly property string historyConfigHint: {
@@ -378,9 +377,9 @@ Rectangle {
         target: root.influx
         function onDailyMeansReady(itemName, values, error) {
             var item = String(itemName)
-            var cache = root.historyCache
-            var loading = root.historyLoading
-            var errors = root.historyErrors
+            var cache = Object.assign({}, root.historyCache)
+            var loading = Object.assign({}, root.historyLoading)
+            var errors = Object.assign({}, root.historyErrors)
             loading[item] = false
             if (error && String(error).length > 0) {
                 errors[item] = String(error)

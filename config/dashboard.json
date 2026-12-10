@@ -270,9 +270,23 @@
             "pv": "evcc_pvPower",
             "grid": "evcc_gridPower",
             "consumption": "evcc_homePower",
-            "battery": "evcc_batterySoC",
-            "pvDay": "SE10K_Day_Production",
-            "consumptionDay": "SE10K_Day_Consumption"
+            "battery": "evcc_batterySoC"
+          },
+          "meterHistory": {
+            "bucket": "openhab",
+            "retentionPolicy": "autogen",
+            "meters": [
+              {
+                "importHt": "haushaltsstrom_ht",
+                "importNt": "haushaltsstrom_nt",
+                "export": "haushaltsstrom_einspeisung"
+              },
+              {
+                "importHt": "waermestrom_ht",
+                "importNt": "waermestrom_nt",
+                "export": "waermestrom_einspeisung"
+              }
+            ]
           }
         },
         {

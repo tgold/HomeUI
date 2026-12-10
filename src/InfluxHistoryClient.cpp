@@ -16,6 +16,9 @@
 #include <QUrlQuery>
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
+#include <memory>
 
 namespace {
 Q_LOGGING_CATEGORY(lcInflux, "homeui.influx")
@@ -562,25 +565,118 @@ void InfluxHistoryClient::fetchDailyMeans(const QString &itemName,
     m_inFlight.insert(item);
 
     const bool influxV1 = !usesInfluxV2();
+    const QString query = influxV1 ? buildInfluxQlQuery(item, measurement, days, filterByItemTag)
+                                   : buildFluxQuery(item, measurement, days, filterByItemTag);
+    QNetworkReply *reply = postQuery(item, query, influxV1, databaseName(), m_retentionPolicy);
+    connect(reply, &QNetworkReply::finished, this, [this, item, reply, influxV1]() {
+        finishRequest(item, reply, influxV1);
+    });
+}
+
+int InfluxHistoryClient::fetchDailyCounterDeltas(const QStringList &items,
+                                                const QString &bucket,
+                                                const QString &retentionPolicy)
+{
+    const bool influxV1 = !usesInfluxV2();
+    const QString database = bucket.isEmpty() ? (influxV1 ? databaseName() : m_bucket) : bucket;
+    const QString policy = retentionPolicy.isEmpty() ? m_retentionPolicy : retentionPolicy;
+    const bool hasCredentials = influxV1 ? !m_user.isEmpty() && !m_password.isEmpty()
+                                         : !m_org.isEmpty();
+    if (items.isEmpty() || baseUrl().isEmpty() || database.isEmpty() || !hasCredentials) {
+        return 0;
+    }
+
+    const QDateTime now = QDateTime::currentDateTime();
+    const QString day = now.date().toString(Qt::ISODate);
+    const QDateTime midnight = now.date().startOfDay().toUTC();
+    const QString start = midnight.addDays(-2).toString(Qt::ISODate);
+    // Both query languages use exclusive stops. Include a reading exactly at midnight.
+    const QString baselineStop = midnight.toString(Qt::ISODate).chopped(1)
+                                 + QStringLiteral(".000000001Z");
+    const QString latestStop = now.toUTC().addMSecs(1).toString(Qt::ISODateWithMs);
+    m_counterRequestId = m_counterRequestId == std::numeric_limits<int>::max() ? 1 : m_counterRequestId + 1;
+    const int requestId = m_counterRequestId;
+
+    struct Batch {
+        qsizetype pending;
+        QVariantMap deltas;
+    };
+    struct Readings {
+        int pending = 2;
+        double baseline = std::numeric_limits<double>::quiet_NaN();
+        double latest = std::numeric_limits<double>::quiet_NaN();
+    };
+    const auto batch = std::make_shared<Batch>(Batch{items.size(), {}});
+    for (const QString &item : items) {
+        const auto readings = std::make_shared<Readings>();
+        for (const bool baseline : {true, false}) {
+            const QString &stop = baseline ? baselineStop : latestStop;
+            const QString query = influxV1
+                ? QStringLiteral("SELECT LAST(\"value\") AS \"value\" FROM \"%1\""
+                                 " WHERE time >= '%2' AND time < '%3'")
+                      .arg(escapeInfluxQlIdent(item), start, stop)
+                : QStringLiteral("from(bucket: \"%1\")\n"
+                                 "  |> range(start: time(v: \"%2\"), stop: time(v: \"%3\"))\n"
+                                 "  |> filter(fn: (r) => r._measurement == \"%4\" and r._field == \"value\")\n"
+                                 "  |> last()\n"
+                                 "  |> keep(columns: [\"_time\", \"_value\"])\n")
+                      .arg(escapeFluxString(database), start, stop, escapeFluxString(item));
+
+            QNetworkReply *reply = postQuery(item, query, influxV1, database, policy, 15000);
+            connect(reply, &QNetworkReply::finished, this, [this, reply, influxV1, item, baseline,
+                                                           readings, batch, requestId, day]() {
+                reply->deleteLater();
+                if (reply->error() == QNetworkReply::NoError) {
+                    const QByteArray body = reply->readAll();
+                    QString error;
+                    const QVariantList values = influxV1 ? parseInfluxQlJson(body, &error)
+                                                         : parseAnnotatedCsv(body, &error);
+                    if (error.isEmpty() && !values.isEmpty()) {
+                        (baseline ? readings->baseline : readings->latest) = values.last().toDouble();
+                    }
+                } else {
+                    qCWarning(lcInflux, "Influx counter query for %s failed (HTTP %d, network error %d)",
+                              qUtf8Printable(item),
+                              reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(),
+                              int(reply->error()));
+                }
+
+                if (--readings->pending == 0) {
+                    const double delta = readings->latest - readings->baseline;
+                    if (std::isfinite(delta) && delta >= 0.0) {
+                        batch->deltas.insert(item, delta);
+                    }
+                    if (--batch->pending == 0) {
+                        emit dailyCounterDeltasReady(requestId, day, batch->deltas);
+                    }
+                }
+            });
+        }
+    }
+    return requestId;
+}
+
+QNetworkReply *InfluxHistoryClient::postQuery(const QString &item, const QString &query, bool influxV1,
+                                            const QString &database, const QString &retentionPolicy,
+                                            int timeoutMs)
+{
     QUrl url(m_baseUrl);
-    QNetworkRequest request(url);
+    QNetworkRequest request;
+    request.setTransferTimeout(timeoutMs);
 
-    QNetworkReply *reply = nullptr;
     if (influxV1) {
-        const QString influxQuery = buildInfluxQlQuery(item, measurement, days, filterByItemTag);
-
         url.setPath(QStringLiteral("/query"));
         QUrlQuery urlParams;
-        urlParams.addQueryItem(QStringLiteral("db"), databaseName());
-        if (!m_retentionPolicy.isEmpty()) {
-            urlParams.addQueryItem(QStringLiteral("rp"), m_retentionPolicy);
+        urlParams.addQueryItem(QStringLiteral("db"), database);
+        if (!retentionPolicy.isEmpty()) {
+            urlParams.addQueryItem(QStringLiteral("rp"), retentionPolicy);
         }
         urlParams.addQueryItem(QStringLiteral("u"), m_user);
         urlParams.addQueryItem(QStringLiteral("p"), m_password);
         url.setQuery(urlParams);
 
         QUrlQuery bodyParams;
-        bodyParams.addQueryItem(QStringLiteral("q"), influxQuery);
+        bodyParams.addQueryItem(QStringLiteral("q"), query);
         const QByteArray body = bodyParams.query(QUrl::FullyEncoded).toUtf8();
 
         request.setUrl(url);
@@ -594,28 +690,22 @@ void InfluxHistoryClient::fetchDailyMeans(const QString &itemName,
         qCDebug(lcInflux).noquote()
             << "Influx POST" << logUrl.toString()
             << "| item:" << item
-            << "| db:" << databaseName()
-            << "| rp:" << (m_retentionPolicy.isEmpty() ? QStringLiteral("default") : m_retentionPolicy)
-            << "| query:" << influxQuery;
-        reply = m_network.post(request, body);
-    } else {
-        url.setPath(QStringLiteral("/api/v2/query"));
-        QUrlQuery query;
-        query.addQueryItem(QStringLiteral("org"), m_org);
-        url.setQuery(query);
-        request.setUrl(url);
-        request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/vnd.flux"));
-        request.setRawHeader("Authorization", QByteArray("Token ") + m_token.toUtf8());
-        request.setRawHeader("Accept", "application/csv");
-
-        const QByteArray flux = buildFluxQuery(item, measurement, days, filterByItemTag).toUtf8();
-        qCDebug(lcInflux, "POST %s (item=%s)", qUtf8Printable(url.toString()), qUtf8Printable(item));
-        reply = m_network.post(request, flux);
+            << "| db:" << database
+            << "| rp:" << (retentionPolicy.isEmpty() ? QStringLiteral("default") : retentionPolicy)
+            << "| query:" << query;
+        return m_network.post(request, body);
     }
 
-    connect(reply, &QNetworkReply::finished, this, [this, item, reply, influxV1]() {
-        finishRequest(item, reply, influxV1);
-    });
+    url.setPath(QStringLiteral("/api/v2/query"));
+    QUrlQuery params;
+    params.addQueryItem(QStringLiteral("org"), m_org);
+    url.setQuery(params);
+    request.setUrl(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/vnd.flux"));
+    request.setRawHeader("Authorization", QByteArray("Token ") + m_token.toUtf8());
+    request.setRawHeader("Accept", "application/csv");
+    qCDebug(lcInflux, "POST %s (item=%s)", qUtf8Printable(url.toString()), qUtf8Printable(item));
+    return m_network.post(request, query.toUtf8());
 }
 
 void InfluxHistoryClient::finishRequest(const QString &itemName, QNetworkReply *reply, bool influxV1)

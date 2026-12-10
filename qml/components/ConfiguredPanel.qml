@@ -96,6 +96,8 @@ Item {
             batteryItem: root.value(["items", "battery"], "")
             pvDayItem: root.value(["items", "pvDay"], "")
             consumptionDayItem: root.value(["items", "consumptionDay"], "")
+            meterHistory: root.value(["meterHistory"], null)
+            active: root.pageCurrent
         }
     }
 

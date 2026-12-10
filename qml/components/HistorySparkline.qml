@@ -111,30 +111,34 @@ Rectangle {
                     }
 
                     var min = root.minValue
-                    var max = root.maxValue
-                    var span = max - min
-                    if (span < 1e-6) {
-                        span = Math.max(Math.abs(max), 1)
+                    var span = root.maxValue - min
+                    var n = root.values.length
+                    var strokeColor = root.error.length > 0 ? "#64748b" : root.accentColor
+                    if (n === 1) {
+                        ctx.beginPath()
+                        ctx.arc(width / 2, height / 2, 2, 0, 2 * Math.PI)
+                        ctx.fillStyle = strokeColor
+                        ctx.fill()
+                        return
                     }
 
-                    var n = root.values.length
-                    var stepX = n > 1 ? width / (n - 1) : 0
-
+                    var stepX = width / (n - 1)
                     ctx.beginPath()
                     for (var i = 0; i < n; ++i) {
                         var val = Number(root.values[i])
                         if (isNaN(val)) {
                             val = min
                         }
-                        var x = n > 1 ? i * stepX : width / 2
-                        var y = height - 2 - ((val - min) / span) * (height - 4)
+                        var x = i * stepX
+                        var y = span < 1e-6 ? height / 2
+                                            : height - 2 - ((val - min) / span) * (height - 4)
                         if (i === 0) {
                             ctx.moveTo(x, y)
                         } else {
                             ctx.lineTo(x, y)
                         }
                     }
-                    ctx.strokeStyle = root.error.length > 0 ? "#64748b" : root.accentColor
+                    ctx.strokeStyle = strokeColor
                     ctx.lineWidth = 2
                     ctx.stroke()
                 }

@@ -1,10 +1,11 @@
 #pragma once
 
-#include <QHash>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QSet>
+#include <QStringList>
 #include <QUrl>
+#include <QVariantMap>
 
 class InfluxHistoryClient : public QObject
 {
@@ -54,6 +55,9 @@ public:
                                      const QString &measurement,
                                      int days,
                                      bool filterByItemTag = false);
+    Q_INVOKABLE int fetchDailyCounterDeltas(const QStringList &items,
+                                         const QString &bucket,
+                                         const QString &retentionPolicy);
 
 signals:
     void baseUrlChanged();
@@ -66,6 +70,7 @@ signals:
     void retentionPolicyChanged();
     void configuredChanged();
     void dailyMeansReady(const QString &itemName, const QVariantList &values, const QString &error);
+    void dailyCounterDeltasReady(int requestId, const QString &day, const QVariantMap &deltas);
 
 private:
     QString databaseName() const;
@@ -83,6 +88,9 @@ private:
     static QVariantList parseAnnotatedCsv(const QByteArray &body, QString *errorOut);
     static bool parseInfluxTimestamp(const QJsonValue &value, QDateTime *out);
     static QVariantList parseInfluxQlJson(const QByteArray &body, QString *errorOut);
+    QNetworkReply *postQuery(const QString &item, const QString &query, bool influxV1,
+                             const QString &database, const QString &retentionPolicy,
+                             int timeoutMs = 0);
     void finishRequest(const QString &itemName, QNetworkReply *reply, bool influxV1);
 
     QNetworkAccessManager m_network;
@@ -95,4 +103,5 @@ private:
     QString m_database;
     QString m_retentionPolicy;
     QSet<QString> m_inFlight;
+    int m_counterRequestId = 0;
 };
