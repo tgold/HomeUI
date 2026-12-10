@@ -19,7 +19,10 @@ Rectangle {
 
     readonly property var influx: typeof influxHistoryClient !== "undefined" ? influxHistoryClient : null
     readonly property var meters: meterHistory && meterHistory.meters ? meterHistory.meters : []
-    readonly property bool useMeterHistory: meters.length > 0
+    readonly property string productionCounter: meterHistory && meterHistory.production ? meterHistory.production : ""
+    readonly property bool useMeterHistory: meters.length > 0 || productionCounter.length > 0
+    readonly property real dailyProduction: Number(counterDeltas[productionCounter])
+    readonly property real dailyConsumption: dailyMeterTotal(false) + dailyProduction - dailyMeterTotal(true)
     property int counterRequestId: 0
     property string counterDay: ""
     property var counterDeltas: ({})
@@ -37,7 +40,7 @@ Rectangle {
             return
         }
 
-        var items = []
+        var items = productionCounter.length > 0 ? [productionCounter] : []
         for (var meter of meters) {
             for (var item of [meter.importHt, meter.importNt, meter["export"]]) {
                 if (typeof item === "string" && item.length > 0 && items.indexOf(item) < 0) {
@@ -46,21 +49,28 @@ Rectangle {
             }
         }
         counterRequestId = influx.fetchDailyCounterDeltas(items, meterHistory.bucket || "",
-                                                         meterHistory.retentionPolicy || "")
+                                                         meterHistory.retentionPolicy || "", productionCounter)
         lastCounterRequestAt = now
     }
 
-    function dailyMeterValue(isExport) {
+    function dailyMeterTotal(isExport) {
+        if (meters.length === 0) {
+            return NaN
+        }
         var highest = 0
         for (var meter of meters) {
             var delta = isExport ? counterDeltas[meter["export"]]
                                  : counterDeltas[meter.importHt] + counterDeltas[meter.importNt]
             if (!Number.isFinite(delta)) {
-                return "—"
+                return NaN
             }
             highest = Math.max(highest, delta)
         }
-        return Fmt.energy(highest + " kWh")
+        return highest
+    }
+
+    function formatDailyEnergy(value) {
+        return Number.isFinite(value) ? Fmt.energy(value + " kWh") : "—"
     }
 
     onMeterHistoryChanged: {
@@ -187,8 +197,10 @@ Rectangle {
 
             MetricRow {
                 visible: root.useMeterHistory || root.pvDayItem.length > 0
-                label: root.useMeterHistory ? "Einspeisung heute" : "PV heute"
-                value: root.useMeterHistory ? root.dailyMeterValue(true)
+                label: root.productionCounter.length > 0 ? "Produktion heute"
+                       : root.useMeterHistory ? "Einspeisung heute" : "PV heute"
+                value: root.useMeterHistory ? root.formatDailyEnergy(root.productionCounter.length > 0
+                                                                     ? root.dailyProduction : root.dailyMeterTotal(true))
                                             : Fmt.energy(root.itemState(root.pvDayItem, "12.3 kWh"))
                 detail: "today"
                 Layout.fillWidth: true
@@ -196,8 +208,9 @@ Rectangle {
 
             MetricRow {
                 visible: root.useMeterHistory || root.consumptionDayItem.length > 0
-                label: root.useMeterHistory ? "Netzbezug heute" : "Verbrauch heute"
-                value: root.useMeterHistory ? root.dailyMeterValue(false)
+                label: root.useMeterHistory && root.productionCounter.length === 0 ? "Netzbezug heute" : "Verbrauch heute"
+                value: root.useMeterHistory ? root.formatDailyEnergy(root.productionCounter.length > 0
+                                                                     ? root.dailyConsumption : root.dailyMeterTotal(false))
                                             : Fmt.energy(root.itemState(root.consumptionDayItem, "18.4 kWh"))
                 detail: "today"
                 Layout.fillWidth: true

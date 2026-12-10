@@ -275,6 +275,7 @@
           "meterHistory": {
             "bucket": "openhab",
             "retentionPolicy": "autogen",
+            "production": "evcc_pvEnergy",
             "meters": [
               {
                 "importHt": "haushaltsstrom_ht",

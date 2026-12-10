@@ -57,7 +57,8 @@ public:
                                      bool filterByItemTag = false);
     Q_INVOKABLE int fetchDailyCounterDeltas(const QStringList &items,
                                          const QString &bucket,
-                                         const QString &retentionPolicy);
+                                         const QString &retentionPolicy,
+                                         const QString &zeroBaselineItem = {});
 
 signals:
     void baseUrlChanged();
