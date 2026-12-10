@@ -296,15 +296,15 @@
           "location": "Einfahrt",
           "height": 300,
           "format": "mjpeg",
-          "streamUrl": "http://192.168.0.191:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.Stream.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=2&StmKey=%22b9ff7f89f0b9be9b8971831856023748%22",
-          "snapshotUrl": "http://192.168.0.191:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.SnapShot&version=1&method=TakeSnapshot&cameraId=2&StmKey=%22b9ff7f89f0b9be9b8971831856023748%22",
+          "streamUrl": "http://192.168.0.194:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=2&StmKey=%22dead253b7b695641f22f7d662a9a1ca6%22",
+          "snapshotUrl": "http://192.168.0.194:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.SnapShot&version=1&method=TakeSnapshot&cameraId=2&StmKey=%dead253b7b695641f22f7d662a9a1ca6%22",
           "refreshInterval": 1000
         },
         {
           "type": "sonos",
           "title": "Sonos Play Kueche",
           "columnSpan": 1,
-          "host": "192.168.0.13",
+          "host": "192.168.0.18",
           "accentColor": "#f59e0b",
           "items": {
             "controller": "Sonos_Kitchen_Controller",
@@ -973,7 +973,7 @@
               "location": "Einfahrt",
               "height": 400,
               "format": "mjpeg",
-              "streamUrl": "http://192.168.0.191:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.Stream.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=2&StmKey=%22b9ff7f89f0b9be9b8971831856023748%22"
+              "streamUrl": "http://192.168.0.194:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=2&StmKey=%22dead253b7b695641f22f7d662a9a1ca6%22"
             },
             {
               "type": "controls",
@@ -1018,7 +1018,7 @@
               "location": "Einfahrt",
               "height": 400,
               "format": "mjpeg",
-              "streamUrl": "http://192.168.0.191:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.Stream.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=3&StmKey=%22b4727ec4ec4a08a7dabea6480d773dea%22"
+              "streamUrl": "http://192.168.0.194:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=1&StmKey=%222721b069b89868283fc6f0c53d49542d%22"
             },
             {
               "type": "controls",
@@ -2048,7 +2048,7 @@
         {
           "type": "sonos",
           "title": "Sonos Kueche",
-          "host": "192.168.0.13",
+          "host": "192.168.0.18",
           "accentColor": "#f59e0b",
           "items": {
             "controller": "Sonos_Kitchen_Controller",
