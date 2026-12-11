@@ -605,36 +605,31 @@ int InfluxHistoryClient::fetchDailyCounterDeltas(const QStringList &items,
     struct Readings {
         int pending = 2;
         double baseline = std::numeric_limits<double>::quiet_NaN();
-        double latest = std::numeric_limits<double>::quiet_NaN();
-        double firstToday = std::numeric_limits<double>::quiet_NaN();
+        QVariantList values;
+        bool valuesReceived = false;
     };
-    enum class Reading { Baseline, Latest, FirstToday };
     const auto batch = std::make_shared<Batch>(Batch{items.size(), {}});
     for (const QString &item : items) {
         const auto readings = std::make_shared<Readings>();
-        const bool allowZeroBaseline = item == zeroBaselineItem;
-        readings->pending += allowZeroBaseline ? 1 : 0;
-        for (const auto reading : {Reading::Baseline, Reading::Latest, Reading::FirstToday}) {
-            const bool firstToday = reading == Reading::FirstToday;
-            if (firstToday && !allowZeroBaseline) {
-                continue;
-            }
-            const QString &stop = reading == Reading::Baseline ? baselineStop : latestStop;
-            const QString queryStart = firstToday ? midnight.toString(Qt::ISODate) : start;
-            const QString selector = firstToday ? QStringLiteral("first") : QStringLiteral("last");
+        const bool resettable = item == zeroBaselineItem;
+        for (const bool baseline : {true, false}) {
+            const bool readToday = resettable && !baseline;
+            const QString &stop = baseline ? baselineStop : latestStop;
+            const QString &queryStart = readToday ? baselineStop : start;
+            const QString field = readToday ? QStringLiteral("\"value\"") : QStringLiteral("LAST(\"value\") AS \"value\"");
             const QString query = influxV1
-                ? QStringLiteral("SELECT %1(\"value\") AS \"value\" FROM \"%2\""
+                ? QStringLiteral("SELECT %1 FROM \"%2\""
                                  " WHERE time >= '%3' AND time < '%4'")
-                      .arg(selector, escapeInfluxQlIdent(item), queryStart, stop)
+                      .arg(field, escapeInfluxQlIdent(item), queryStart, stop)
                 : QStringLiteral("from(bucket: \"%1\")\n"
                                  "  |> range(start: time(v: \"%2\"), stop: time(v: \"%3\"))\n"
                                  "  |> filter(fn: (r) => r._measurement == \"%4\" and r._field == \"value\")\n"
-                                 "  |> %5()\n"
-                                 "  |> keep(columns: [\"_time\", \"_value\"])\n")
-                      .arg(escapeFluxString(database), queryStart, stop, escapeFluxString(item), selector);
+                                 "%5  |> keep(columns: [\"_time\", \"_value\"])\n")
+                      .arg(escapeFluxString(database), queryStart, stop, escapeFluxString(item),
+                           readToday ? QString() : QStringLiteral("  |> last()\n"));
 
             QNetworkReply *reply = postQuery(item, query, influxV1, database, policy, 15000);
-            connect(reply, &QNetworkReply::finished, this, [this, reply, influxV1, item, reading,
+            connect(reply, &QNetworkReply::finished, this, [this, reply, influxV1, item, baseline, resettable,
                                                            readings, batch, requestId, day]() {
                 reply->deleteLater();
                 if (reply->error() == QNetworkReply::NoError) {
@@ -642,17 +637,12 @@ int InfluxHistoryClient::fetchDailyCounterDeltas(const QStringList &items,
                     QString error;
                     const QVariantList values = influxV1 ? parseInfluxQlJson(body, &error)
                                                          : parseAnnotatedCsv(body, &error);
-                    if (error.isEmpty() && !values.isEmpty()) {
-                        switch (reading) {
-                        case Reading::Baseline:
+                    if (error.isEmpty()) {
+                        if (!baseline) {
+                            readings->values = values;
+                            readings->valuesReceived = true;
+                        } else if (!values.isEmpty()) {
                             readings->baseline = values.last().toDouble();
-                            break;
-                        case Reading::Latest:
-                            readings->latest = values.last().toDouble();
-                            break;
-                        case Reading::FirstToday:
-                            readings->firstToday = values.first().toDouble();
-                            break;
                         }
                     }
                 } else {
@@ -663,9 +653,29 @@ int InfluxHistoryClient::fetchDailyCounterDeltas(const QStringList &items,
                 }
 
                 if (--readings->pending == 0) {
-                    const double baseline = !std::isfinite(readings->baseline) && readings->firstToday == 0.0
-                        ? 0.0 : readings->baseline;
-                    const double delta = readings->latest - baseline;
+                    double delta = std::numeric_limits<double>::quiet_NaN();
+                    const auto &values = readings->values;
+                    if (resettable && readings->valuesReceived) {
+                        double previous = readings->baseline;
+                        if (!std::isfinite(previous) && !values.isEmpty() && values.first().toDouble() == 0.0) {
+                            previous = 0.0;
+                        }
+                        if (std::isfinite(previous)) {
+                            delta = 0.0;
+                            for (const auto &value : values) {
+                                const double current = value.toDouble();
+                                if (!std::isfinite(current) || current < 0.0) {
+                                    delta = std::numeric_limits<double>::quiet_NaN();
+                                    break;
+                                }
+                                // After a reset, the new reading is energy accumulated from zero.
+                                delta += current >= previous ? current - previous : current;
+                                previous = current;
+                            }
+                        }
+                    } else if (!values.isEmpty()) {
+                        delta = values.last().toDouble() - readings->baseline;
+                    }
                     if (std::isfinite(delta) && delta >= 0.0) {
                         batch->deltas.insert(item, delta);
                     }

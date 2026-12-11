@@ -163,7 +163,7 @@ Live power metrics fill the first two rows (2 columns). Optional `pvDay` and `co
 
 Set `meterHistory` on an energy panel to source both daily tiles from InfluxDB. Its `meters` array lists each meter's `importHt`, `importNt`, and `export` measurement names. Each measurement must contain a cumulative kWh counter in its `value` field. HomeUI subtracts the last reading at or before local midnight from the latest reading, then displays the highest combined HT and NT import and the highest export across the meters. The panel refreshes at most once every five minutes while its page is open. It searches up to 48 hours before midnight for the baseline and shows a dash for any total whose baseline is missing. The optional `bucket` and `retentionPolicy` select the InfluxDB bucket (database for InfluxDB 1.x) and retention policy. The connection uses the existing `HOMEUI_INFLUX_*` environment settings.
 
-Set `meterHistory.production` to a cumulative PV production measurement such as `evcc_pvEnergy` to show daily production and consumption. Consumption is the highest meter import plus PV production minus the highest meter export. If the production counter has no midnight baseline and its first reading today is zero, HomeUI uses that reading as the production baseline.
+Set `meterHistory.production` to a cumulative PV production measurement such as `evcc_pvEnergy` to show daily production and consumption. Consumption is the highest meter import plus PV production minus the highest meter export. HomeUI sums the PV counter increases since midnight and treats a drop as a reset to zero. If the production counter has no midnight baseline and its first reading today is zero, HomeUI uses that reading as the production baseline.
 
 ### Camera panel
 

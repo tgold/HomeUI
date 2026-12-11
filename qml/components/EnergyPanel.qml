@@ -28,6 +28,11 @@ Rectangle {
     property var counterDeltas: ({})
     property double lastCounterRequestAt: 0
 
+    LoggingCategory {
+        id: energyLog
+        name: "homeui.energy"
+    }
+
     function refreshMeterHistory() {
         var day = Qt.formatDate(new Date(), "yyyy-MM-dd")
         if (day !== counterDay) {
@@ -101,6 +106,9 @@ Rectangle {
             root.counterRequestId = 0
             root.counterDay = Qt.formatDate(new Date(), "yyyy-MM-dd")
             root.counterDeltas = day === root.counterDay ? deltas : ({})
+            console.debug(energyLog, "Daily energy", root.counterDay,
+                          "production:", root.dailyProduction, "consumption:", root.dailyConsumption,
+                          "meters returned:", Object.keys(root.counterDeltas).join(", "))
         }
     }
 
