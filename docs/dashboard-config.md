@@ -46,6 +46,8 @@ Switch skins by editing `config/dashboard.json` and saving. HomeUI reloads the f
 
 ## Page layouts
 
+The default theme shows one navigation tab per page in configuration order. Set the optional page field `navLabel` to shorten a tab, for example `"navLabel": "EG"` for `"title": "RÄUME EG"`. Without it the tab uses the page title.
+
 ### Columns layout
 
 Use this for HABPanel-style dashboards with vertical stacks of panels.
@@ -477,6 +479,8 @@ State / command encoding:
 - Separate **ON** / **OFF** buttons publish `ON` / `OFF` (or `onCommand` / `offCommand` when set).
 
 #### Shutter (`kind: "shutter"`)
+
+Set `positionItem` to an openHAB Number item reporting percent closed (0 open, 100 closed). It drives the label, bar and preset highlights. Missing or invalid readings show `--`. Movement and scene commands keep their original targets. For a read-only display, supply just `kind`, `label` and `positionItem`.
 
 Compact up/stop/down controls plus position readout. Optional preset scene buttons (`options` + `sceneItem`) merge the old separate `selector` tile into the same row.
 

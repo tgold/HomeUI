@@ -34,6 +34,7 @@
               "kind": "shutter",
               "label": "Rollo",
               "item": "GF_Dining_Shutter",
+              "positionItem": "GF_Dining_Shutter_Position",
               "sceneItem": "GF_Dining_Shutter_Scene",
               "upCommand": "ON",
               "downCommand": "OFF",
@@ -101,6 +102,7 @@
               "kind": "shutter",
               "label": "Rollo",
               "item": "GF_LivingRoom_Shutter",
+              "positionItem": "GF_LivingRoom_Shutter_Position",
               "sceneItem": "GF_LivingRoom_Shutter_Scene",
               "upCommand": "ON",
               "downCommand": "OFF",
@@ -140,6 +142,7 @@
               "kind": "shutter",
               "label": "Rollo Terrasse",
               "item": "GF_Terrace_Shutter",
+              "positionItem": "GF_Terrace_Shutter_Position",
               "sceneItem": "GF_Terrace_Shutter_Scene",
               "upCommand": "ON",
               "downCommand": "OFF",
@@ -350,6 +353,7 @@
     },
     {
       "id": "erdgeschoss",
+      "navLabel": "EG",
       "title": "RÄUME EG",
       "layout": "masonry",
       "columns": 3,
@@ -393,6 +397,7 @@
               "kind": "shutter",
               "label": "Rollo",
               "item": "GF_LivingRoom_Shutter",
+              "positionItem": "GF_LivingRoom_Shutter_Position",
               "sceneItem": "GF_LivingRoom_Shutter_Scene",
               "upCommand": "ON",
               "downCommand": "OFF",
@@ -441,6 +446,7 @@
               "kind": "shutter",
               "label": "Rollo",
               "item": "GF_Dining_Shutter",
+              "positionItem": "GF_Dining_Shutter_Position",
               "sceneItem": "GF_Dining_Shutter_Scene",
               "upCommand": "ON",
               "downCommand": "OFF",
@@ -486,6 +492,7 @@
               "kind": "shutter",
               "label": "Rollo",
               "item": "GF_Terrace_Shutter",
+              "positionItem": "GF_Terrace_Shutter_Position",
               "sceneItem": "GF_Terrace_Shutter_Scene",
               "upCommand": "ON",
               "downCommand": "OFF",
@@ -613,6 +620,11 @@
               "iconText": "L",
               "accentColor": "#fbbf24",
               "item": "GF_Stairs_Light"
+            },
+            {
+              "kind": "shutter",
+              "label": "Rollo",
+              "positionItem": "GF_Stairs_Shutter_Position"
             }
           ]
         },
@@ -1584,6 +1596,7 @@
     },
     {
       "id": "energie-netz",
+      "navLabel": "ENERGIE",
       "title": "ENERGIE & NETZ",
       "layout": "masonry",
       "columns": 3,
@@ -1781,6 +1794,7 @@
     },
     {
       "id": "obergeschoss",
+      "navLabel": "OG",
       "title": "RÄUME OG",
       "layout": "masonry",
       "columns": 3,
@@ -1807,6 +1821,11 @@
               "command": "ON"
             },
             {
+              "kind": "shutter",
+              "label": "Über dem Bett",
+              "positionItem": "FF_Bedroom_AboveBed_Shutter_Position"
+            },
+            {
               "label": "Licht",
               "iconText": "L",
               "accentColor": "#fbbf24",
@@ -1816,6 +1835,7 @@
               "kind": "shutter",
               "label": "Rollo",
               "item": "FF_Bedroom_Shutter",
+              "positionItem": "FF_Bedroom_Shutter_Position",
               "upCommand": "ON",
               "downCommand": "OFF",
               "hideStop": true
@@ -1829,10 +1849,7 @@
             {
               "kind": "shutter",
               "label": "Rollo Ankleide",
-              "item": "FF_Office_Desk_Shutter",
-              "upCommand": "ON",
-              "downCommand": "OFF",
-              "hideStop": true
+              "positionItem": "FF_DressingRoom_Shutter_Position"
             },
             {
               "kind": "switch",
@@ -1913,6 +1930,7 @@
               "kind": "shutter",
               "label": "Rollo",
               "item": "FF_Office_Shutter",
+              "positionItem": "FF_Office_Shutter_Position",
               "upCommand": "ON",
               "downCommand": "OFF",
               "hideStop": true
@@ -1921,6 +1939,7 @@
               "kind": "shutter",
               "label": "Rollo Tisch",
               "item": "FF_Office_Desk_Shutter",
+              "positionItem": "FF_Office_Desk_Shutter_Position",
               "upCommand": "ON",
               "downCommand": "OFF",
               "hideStop": true
@@ -1966,6 +1985,7 @@
               "kind": "shutter",
               "label": "Rollo",
               "item": "FF_Bathroom_Shutter1",
+              "positionItem": "FF_Bathroom_Shutter1_Position",
               "upCommand": "ON",
               "downCommand": "OFF",
               "hideStop": true
@@ -1974,6 +1994,7 @@
               "kind": "shutter",
               "label": "Rollo Sauna",
               "item": "FF_Bathroom_Shutter2",
+              "positionItem": "FF_Bathroom_Shutter2_Position",
               "upCommand": "ON",
               "downCommand": "OFF",
               "hideStop": true

@@ -314,7 +314,7 @@ ApplicationWindow {
         anchors.right: parent.right
         anchors.top: parent.top
         visible: !root.lcars
-        height: root.lcars ? 0 : 72
+        height: root.lcars ? 0 : implicitHeight
         title: "OPENHAB"
         section: root.currentPageTitle()
         openhabConnected: openhabClient.connected
@@ -332,8 +332,7 @@ ApplicationWindow {
         ]
         showDebugButton: true
         debugActive: debugModal.visible
-        showPageNav: dashboardConfig.valid && dashboardConfig.pages.length > 1
-        pageCount: dashboardConfig.valid ? dashboardConfig.pages.length : 0
+        pages: dashboardConfig.valid ? dashboardConfig.pages : []
         pageIndex: swipeView.currentIndex
         onDebugClicked: debugModal.open()
         onPageIndexClicked: function(index) {

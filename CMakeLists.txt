@@ -101,7 +101,7 @@ set(_homeui_qml_module_args
         qml/components/MetricRow.qml
         qml/components/ModePanel.qml
         qml/components/MqttPanel.qml
-        qml/components/PageDots.qml
+        qml/components/PageTabs.qml
         qml/components/ProgressTile.qml
         qml/components/RoomPanel.qml
         qml/components/SceneTile.qml

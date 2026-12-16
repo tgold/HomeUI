@@ -21,14 +21,14 @@ Rectangle {
     ]
     property bool showDebugButton: false
     property bool debugActive: false
-    property bool showPageNav: false
-    property int pageCount: 0
+    property var pages: []
+    readonly property bool showPageNav: pages.length > 1
     property int pageIndex: 0
 
     signal debugClicked()
     signal pageIndexClicked(int index)
 
-    height: 72
+    implicitHeight: showPageNav ? 88 : 72
     color: "#0b1220"
     border.color: "#1f2b3d"
     border.width: 1
@@ -44,10 +44,13 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: 24
         anchors.rightMargin: 24
-        spacing: 18
+        anchors.bottomMargin: root.showPageNav ? 44 : 0
+        spacing: width < 960 ? 6 : 12
 
         ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            clip: true
             spacing: 2
 
             RowLayout {
@@ -69,6 +72,7 @@ Rectangle {
 
             Text {
                 text: root.section
+                visible: !root.showPageNav
                 color: (dashboardConfig.lcars ? "#FF9966" : "#8fa4bf")
                 font.pixelSize: 12
                 font.bold: true
@@ -120,26 +124,6 @@ Rectangle {
             }
         }
 
-        ColumnLayout {
-            visible: root.showPageNav && root.pageCount > 1
-            spacing: 4
-
-            PageDots {
-                Layout.alignment: Qt.AlignHCenter
-                count: root.pageCount
-                currentIndex: root.pageIndex
-                onDotClicked: function(index) { root.pageIndexClicked(index) }
-            }
-
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: (root.pageIndex + 1) + " / " + root.pageCount
-                color: "#93a4ba"
-                font.pixelSize: 11
-                font.bold: true
-            }
-        }
-
         Rectangle {
             visible: root.showDebugButton
             Layout.preferredWidth: 56
@@ -162,5 +146,17 @@ Rectangle {
                 onClicked: root.debugClicked()
             }
         }
+    }
+
+    PageTabs {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        visible: root.showPageNav
+        model: root.pages
+        currentIndex: root.pageIndex
+        onPageRequested: function(index) { root.pageIndexClicked(index) }
     }
 }

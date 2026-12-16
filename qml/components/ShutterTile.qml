@@ -14,6 +14,11 @@ Rectangle {
     readonly property bool hasSceneButtons: sceneOptions.length > 0 && !!(control.sceneItem || control.commandItem)
 
     readonly property real currentPosition: {
+        if (control.positionItem) {
+            var feedback = panel ? String(panel.valueForItem(control.positionItem, "")).trim() : ""
+            var percent = Number(feedback)
+            return feedback.length && percent >= 0 && percent <= 100 ? percent : -1
+        }
         var raw = String(rawValue).trim().toUpperCase()
         switch (raw) {
         case "UP":
@@ -42,7 +47,6 @@ Rectangle {
         var n = Number(match[0])
         return isNaN(n) ? -1 : n
     }
-    readonly property bool isClosed: currentPosition >= 50
     readonly property color accent: control.accentColor || "#38bdf8"
     readonly property bool hasBinding: !!(control.item || control.commandItem || control.mqttTopic || control.commandTopic)
     readonly property string upCommand: control.upCommand || "UP"
@@ -55,6 +59,7 @@ Rectangle {
     function positionLabel() {
         var pos = currentPosition
         if (pos < 0) {
+            if (control.positionItem) return "--"
             var raw = String(rawValue).trim()
             return raw.length > 0 ? raw : "--"
         }
@@ -80,14 +85,23 @@ Rectangle {
             return false
         }
         var value = opt.value !== undefined ? String(opt.value) : ""
+        if (control.positionItem) {
+            switch (value.toUpperCase()) {
+            case "FULLUP": return currentPosition === 0
+            case "FULLDOWN": return currentPosition === 100
+            case "HALFUP":
+            case "HALFDOWN": return Math.round(currentPosition) === 50
+            default: return false
+            }
+        }
         return value.length > 0 && value.toUpperCase() === sceneState.toUpperCase()
     }
 
     implicitWidth: 160
     implicitHeight: contentLayout.implicitHeight + 2 * Fmt.tileMargin
     radius: (dashboardConfig.lcars ? 18 : 12)
-    color: (dashboardConfig.lcars ? "#000000" : (isClosed ? "#26364d" : "#172235"))
-    border.color: (dashboardConfig.lcars ? (isClosed ? "#FFCC66" : "#FF9966") : (isClosed ? accent : "#304158"))
+    color: dashboardConfig.lcars ? "#000000" : "#172235"
+    border.color: dashboardConfig.lcars ? "#FF9966" : "#304158"
     border.width: (dashboardConfig.lcars ? 0 : 1)
     clip: true
 
@@ -118,7 +132,22 @@ Rectangle {
             }
         }
 
+        Rectangle {
+            visible: !!root.control.positionItem
+            Layout.fillWidth: true
+            Layout.preferredHeight: 4
+            radius: 2
+            color: "#304158"
+            Rectangle {
+                height: parent.height
+                width: parent.width * Math.max(0, root.currentPosition) / 100
+                radius: 2
+                color: dashboardConfig.lcars ? "#FFCC66" : root.accent
+            }
+        }
+
         RowLayout {
+            visible: root.hasBinding
             Layout.fillWidth: true
             spacing: 4
 
@@ -183,11 +212,11 @@ Rectangle {
                     Layout.preferredHeight: root.buttonHeight
                     radius: dashboardConfig.lcars ? height / 2 : 6
                     color: dashboardConfig.lcars
-                           ? (sceneActive ? "#FFCC66"
+                           ? (scenePress.pressed ? "#FFCC66"
                               : (index % 3 === 1 ? "#CC99CC"
                                  : (index % 3 === 2 ? "#FFCC99" : "#99CCFF")))
-                           : (sceneActive ? root.accent : "#0f1726")
-                    border.color: dashboardConfig.lcars ? "#99CCFF" : (sceneActive ? root.accent : "#304158")
+                           : (scenePress.pressed ? root.accent : "#0f1726")
+                    border.color: dashboardConfig.lcars ? "#99CCFF" : "#304158"
                     border.width: dashboardConfig.lcars ? 0 : 1
 
                     Text {
@@ -197,7 +226,8 @@ Rectangle {
                               ? parent.opt.label
                               : (parent.opt ? parent.opt.value : "")
                         color: dashboardConfig.lcars ? "#000000"
-                               : (parent.sceneActive ? "#111827" : "#cbd5e1")
+                               : (scenePress.pressed ? "#111827" : "#cbd5e1")
+                        font.underline: parent.sceneActive
                         font.pixelSize: 10
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
@@ -205,6 +235,7 @@ Rectangle {
                     }
 
                     MouseArea {
+                        id: scenePress
                         anchors.fill: parent
                         enabled: root.hasSceneButtons && root.panel
                         onClicked: {

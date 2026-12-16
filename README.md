@@ -56,7 +56,7 @@ qml/
     MetricRow.qml
     ModePanel.qml
     MqttPanel.qml
-    PageDots.qml
+    PageTabs.qml
     RoomPanel.qml
     SceneTile.qml
     ShutterTile.qml
