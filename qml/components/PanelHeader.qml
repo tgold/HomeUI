@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import HomeUI 1.0
 
 // Panel title row. The default skin is plain text. LCARS draws a colored
 // pill bar with black caps, and puts the live detail (temperature, location)

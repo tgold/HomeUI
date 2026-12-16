@@ -11,7 +11,6 @@ RowLayout {
     property string onCommand: "ON"
     property string offCommand: "OFF"
     property color accent: "#fbbf24"
-    property bool enabled: true
     property string label: ""
 
     spacing: 4

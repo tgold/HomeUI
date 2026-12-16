@@ -28,9 +28,20 @@ if(NOT Qt6_FOUND)
     )
 endif()
 
-find_package(Qt6 6.4 QUIET COMPONENTS Mqtt)
+option(HOMEUI_PHONE "Build the iPhone app or its desktop preview" OFF)
+if(IOS)
+    set(HOMEUI_PHONE ON)
+endif()
+if(HOMEUI_PHONE)
+    set(_entry src/phone.cpp)
+else()
+    set(_entry src/main.cpp src/ScreenIdleController.cpp src/ScreenIdleController.h)
+    find_package(Qt6 6.4 QUIET COMPONENTS Mqtt)
+endif()
 set(HOMEUI_HAS_MQTT FALSE)
-if(Qt6Mqtt_FOUND)
+if(HOMEUI_PHONE)
+    message(STATUS "HomeUI phone build (openHAB only)")
+elseif(Qt6Mqtt_FOUND)
     set(HOMEUI_HAS_MQTT TRUE)
     message(STATUS "Qt6::Mqtt found - MQTT integration enabled")
 else()
@@ -58,12 +69,17 @@ qt_add_executable(homeui
     src/InfluxHistoryClient.h
     src/OpenHabClient.cpp
     src/OpenHabClient.h
-    src/ScreenIdleController.cpp
-    src/ScreenIdleController.h
     src/SonosClient.cpp
     src/SonosClient.h
-    src/main.cpp
+    ${_entry}
 )
+
+if(HOMEUI_PHONE)
+    qt_add_resources(homeui "phone_config" PREFIX "/" FILES config/phone.json)
+    set(_shell qml/Phone.qml)
+else()
+    set(_shell qml/Main.qml)
+endif()
 
 if(HOMEUI_HAS_MQTT)
     target_sources(homeui PRIVATE
@@ -75,9 +91,10 @@ endif()
 
 set(_homeui_qml_module_args
     URI HomeUI
+    RESOURCE_PREFIX /
     VERSION 1.0
     QML_FILES
-        qml/Main.qml
+        ${_shell}
         qml/Theme.qml
         qml/components/ConfiguredPage.qml
         qml/components/LcarsChrome.qml
@@ -159,6 +176,19 @@ install(TARGETS homeui
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
+if(IOS)
+    set(HOMEUI_BUNDLE_ID "org.example.homeui" CACHE STRING "iOS signing identifier")
+    set_target_properties(homeui PROPERTIES
+        MACOSX_BUNDLE_GUI_IDENTIFIER "${HOMEUI_BUNDLE_ID}"
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/ios/Info.plist.in"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${HOMEUI_BUNDLE_ID}"
+        XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1"
+    )
+endif()
+
+if(HOMEUI_PHONE)
+    return()
+endif()
 install(FILES config/dashboard.json
     DESTINATION ${CMAKE_INSTALL_SYSCONFDIR}/homeui
 )
