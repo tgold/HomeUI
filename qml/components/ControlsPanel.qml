@@ -294,6 +294,7 @@ Rectangle {
             Layout.fillWidth: true
             title: root.title
             detail: root.headerTemperatureText
+            detailNote: Fmt.roomSetpoint(root.controls[root.headerTemperatureIndex], root.valueForItem)
         }
 
         GridLayout {
@@ -487,7 +488,7 @@ Rectangle {
                 scale: control.scale,
                 valueMap: control.valueMap
             })
-            secondary: parent.currentValue
+            secondary: parent.currentValue || Fmt.roomSetpoint(control, root.valueForItem)
             iconText: control.iconText || ""
             active: statusAccent.length > 0
             interactive: false

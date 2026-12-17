@@ -10,6 +10,7 @@ Item {
 
     property string title: ""
     property string detail: ""
+    property string detailNote: ""
     property string subtitle: ""
 
     function accentFor(title) {
@@ -24,7 +25,14 @@ Item {
     }
 
     implicitWidth: 160
-    implicitHeight: dashboardConfig.lcars ? 28 : (subtitle.length > 0 ? 40 : 24)
+    implicitHeight: detailNote ? 42 : dashboardConfig.lcars ? 28 : (subtitle.length > 0 ? 40 : 24)
+
+    component DetailText: Text {
+        property string reading
+        textFormat: root.detailNote ? Text.StyledText : Text.AutoText
+        text: root.detailNote ? reading + "<br><font size='2'>" + root.detailNote + "</font>" : reading
+        horizontalAlignment: Text.AlignRight
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -54,13 +62,12 @@ Item {
             }
         }
 
-        Text {
-            text: root.detail
+        DetailText {
+            reading: root.detail
             visible: root.detail.length > 0
             color: (dashboardConfig.lcars ? "#FFFF99" : "#f8fafc")
             font.pixelSize: 16
             font.bold: true
-            horizontalAlignment: Text.AlignRight
         }
     }
 
@@ -100,8 +107,8 @@ Item {
             }
         }
 
-        Text {
-            text: root.detail.length > 0 ? root.detail : root.subtitle
+        DetailText {
+            reading: root.detail.length > 0 ? root.detail : root.subtitle
             visible: root.detail.length > 0 || root.subtitle.length > 0
             color: (dashboardConfig.lcars ? "#99CCFF" : "#f8fafc")
             font.pixelSize: 20

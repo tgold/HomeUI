@@ -200,6 +200,13 @@ function temperature(state, decimals) {
     return format(state, { decimals: decimals !== undefined ? decimals : 1, unit: "\u00B0C" })
 }
 
+function roomSetpoint(control, readState) {
+    if (!control || control.format !== "temperature" || !/_Temperature$/.test(control.item))
+        return ""
+    var state = readState(control.item + "_Setpoint", "")
+    return _split(state) ? "Soll " + temperature(state) : ""
+}
+
 function humidity(state, decimals) {
     return format(state, { decimals: decimals !== undefined ? decimals : 0, unit: "%" })
 }

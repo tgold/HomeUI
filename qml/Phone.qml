@@ -315,8 +315,13 @@ ApplicationWindow {
                             Caption { Layout.fillWidth: true; text: modelData.title }
                             Caption {
                                 color: root.muted
-                                text: modelData.controls[0].format === "temperature"
-                                    ? root.metric(modelData.controls[0].item,"temperature") : ""
+                                horizontalAlignment: Text.AlignRight
+                                text: {
+                                    const control = modelData.controls[0]
+                                    if (!control || control.format !== "temperature") return ""
+                                    const target = Fmt.roomSetpoint(control, root.reading)
+                                    return root.metric(control.item, "temperature") + (target ? "\n" + target : "")
+                                }
                             }
                             Caption { text: "›"; color: root.mint; font.pixelSize: 22 }
                         }
