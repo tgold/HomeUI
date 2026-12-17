@@ -52,6 +52,7 @@ Item {
                 return mqttPanelComponent
             case "sonos":
                 return sonosPanelComponent
+            case "energyCharts": return chartsComponent
             case "grafana":
                 return grafanaPanelComponent
             case "irrigationFloorplan":
@@ -157,6 +158,14 @@ Item {
             host: root.value(["host"], root.value(["items", "host"], ""))
             favorites: root.value(["favorites"], [])
             accentColor: root.value(["accentColor"], "#f59e0b")
+        }
+    }
+
+    Component {
+        id: chartsComponent
+        EnergyCharts {
+            active: root.pageCurrent
+            history: root.panel.meterHistory
         }
     }
 

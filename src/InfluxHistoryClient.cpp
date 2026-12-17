@@ -1,4 +1,6 @@
 #include "InfluxHistoryClient.h"
+#include "OpenHabClient.h"
+#include <QMap>
 
 #include <QDateTime>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -272,7 +274,7 @@ QString InfluxHistoryClient::buildInfluxQlQuery(const QString &itemName,
         .arg(fromClause, whereClause);
 }
 
-QVariantList InfluxHistoryClient::parseAnnotatedCsv(const QByteArray &body, QString *errorOut)
+QVariantList InfluxHistoryClient::parseAnnotatedCsv(const QByteArray &body, QString *errorOut, bool timed)
 {
     if (errorOut) {
         errorOut->clear();
@@ -360,7 +362,7 @@ QVariantList InfluxHistoryClient::parseAnnotatedCsv(const QByteArray &body, QStr
     QVariantList values;
     values.reserve(points.size());
     for (const Point &point : points) {
-        values.append(point.value);
+        values.append(timed ? QVariant(QVariantList{point.epochMs, point.value}) : QVariant(point.value));
     }
     return values;
 }
@@ -416,7 +418,7 @@ bool InfluxHistoryClient::parseInfluxTimestamp(const QJsonValue &value, QDateTim
     return out->isValid();
 }
 
-QVariantList InfluxHistoryClient::parseInfluxQlJson(const QByteArray &body, QString *errorOut)
+QVariantList InfluxHistoryClient::parseInfluxQlJson(const QByteArray &body, QString *errorOut, bool timed)
 {
     if (errorOut) {
         errorOut->clear();
@@ -537,9 +539,85 @@ QVariantList InfluxHistoryClient::parseInfluxQlJson(const QByteArray &body, QStr
     QVariantList out;
     out.reserve(points.size());
     for (const Point &point : points) {
-        out.append(point.value);
+        out.append(timed ? QVariant(QVariantList{point.epochMs, point.value}) : QVariant(point.value));
     }
     return out;
+}
+
+static QVariantList persistenceSeries(const QByteArray &body, bool counters)
+{
+    const auto rows = QJsonDocument::fromJson(body).object().value("data").toArray();
+    struct Sample { double sum = 0; int count = 0; qint64 latest = -1; };
+    QMap<qint64, Sample> bins;
+    const qint64 interval = counters ? 900000 : 300000;
+    for (const auto &row : rows) {
+        const auto point = row.toObject();
+        const qint64 time = point.value("time").toInteger();
+        bool ok = false;
+        const double value = point.value("state").toVariant().toDouble(&ok);
+        if (!ok || !std::isfinite(value) || time <= 0)
+            continue;
+        auto &bin = bins[time - time % interval];
+        if (!counters) {
+            bin.sum += value;
+            ++bin.count;
+        } else if (time >= bin.latest) {
+            bin = {value, 1, time};
+        }
+    }
+    QVariantList result;
+    for (auto it = bins.cbegin(); it != bins.cend(); ++it)
+        result.append(QVariant(QVariantList{it.key(), it->sum / it->count}));
+    return result;
+}
+
+int InfluxHistoryClient::fetchChart(const QStringList &items, int days, const QString &bucket,
+                                    const QString &policy)
+{
+    const bool v1 = !usesInfluxV2();
+    const QString database = bucket.isEmpty() ? (v1 ? databaseName() : m_bucket) : bucket;
+    const bool fallback = baseUrl().isEmpty() || database.isEmpty()
+                          || (v1 ? m_user.isEmpty() || m_password.isEmpty() : m_org.isEmpty());
+    if (items.isEmpty() || (fallback && (!m_openHab || !m_openHab->enabled())))
+        return 0;
+
+    const bool counters = days > 1;
+    const QString period = counters ? QStringLiteral("15m") : QStringLiteral("5m");
+    const QString range = counters ? QString::number(qBound(2, days, 30) + 2) + "d" : QStringLiteral("24h");
+    m_counterRequestId = m_counterRequestId == std::numeric_limits<int>::max() ? 1 : m_counterRequestId + 1;
+    const int id = m_counterRequestId;
+    struct Batch {
+        qsizetype pending;
+        QVariantMap data;
+    };
+    auto batch = std::make_shared<Batch>(Batch{items.size(), {}});
+    for (const QString &item : items) {
+        const QString fn = counters ? QStringLiteral("last") : QStringLiteral("mean");
+        const QString query = v1
+            ? QStringLiteral("SELECT %1(\"value\") AS \"value\" FROM \"%2\" WHERE time >= now() - %3 "
+                             "AND time <= now() GROUP BY time(%4) fill(none)")
+                  .arg(fn, escapeInfluxQlIdent(item), range, period)
+            : QStringLiteral("from(bucket: \"%1\") |> range(start: -%2) "
+                             "|> filter(fn: (r) => r._measurement == \"%3\" and r._field == \"value\") "
+                             "|> aggregateWindow(every: %4, fn: %5, createEmpty: false, timeSrc: \"_start\") "
+                             "|> keep(columns: [\"_time\", \"_value\"])")
+                  .arg(escapeFluxString(database), range, escapeFluxString(item), period, fn);
+        auto *reply = fallback ? m_openHab->requestHistory(item, counters ? qBound(2, days, 30) + 2 : 1)
+                               : postQuery(item, query, v1, database, policy, 20000);
+        connect(reply, &QNetworkReply::finished, this, [this, batch, id, item, reply, v1, fallback, counters] {
+            reply->deleteLater();
+            if (reply->error() == QNetworkReply::NoError) {
+                QString error;
+                const auto body = reply->readAll();
+                batch->data.insert(item, fallback ? persistenceSeries(body, counters)
+                                             : v1 ? parseInfluxQlJson(body, &error, true)
+                                            : parseAnnotatedCsv(body, &error, true));
+            }
+            if (--batch->pending == 0)
+                emit chartReady(id, batch->data);
+        });
+    }
+    return id;
 }
 
 void InfluxHistoryClient::fetchDailyMeans(const QString &itemName,

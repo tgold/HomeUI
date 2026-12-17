@@ -7,6 +7,8 @@
 #include <QUrl>
 #include <QVariantMap>
 
+class OpenHabClient;
+
 class InfluxHistoryClient : public QObject
 {
     Q_OBJECT
@@ -60,7 +62,12 @@ public:
                                          const QString &retentionPolicy,
                                          const QString &zeroBaselineItem = {});
 
+    void setHistoryFallback(OpenHabClient *client) { m_openHab = client; }
+    Q_INVOKABLE int fetchChart(const QStringList &items, int days, const QString &bucket,
+                               const QString &policy);
+
 signals:
+    void chartReady(int requestId, const QVariantMap &series);
     void baseUrlChanged();
     void tokenChanged();
     void userChanged();
@@ -86,14 +93,15 @@ private:
     static QString escapeFluxString(const QString &value);
     static QString escapeInfluxQlIdent(const QString &value);
     static QString escapeInfluxQlString(const QString &value);
-    static QVariantList parseAnnotatedCsv(const QByteArray &body, QString *errorOut);
+    static QVariantList parseAnnotatedCsv(const QByteArray &body, QString *errorOut, bool timed = false);
     static bool parseInfluxTimestamp(const QJsonValue &value, QDateTime *out);
-    static QVariantList parseInfluxQlJson(const QByteArray &body, QString *errorOut);
+    static QVariantList parseInfluxQlJson(const QByteArray &body, QString *errorOut, bool timed = false);
     QNetworkReply *postQuery(const QString &item, const QString &query, bool influxV1,
                              const QString &database, const QString &retentionPolicy,
                              int timeoutMs = 0);
     void finishRequest(const QString &itemName, QNetworkReply *reply, bool influxV1);
 
+    OpenHabClient *m_openHab = nullptr;
     QNetworkAccessManager m_network;
     QUrl m_baseUrl;
     QString m_token;

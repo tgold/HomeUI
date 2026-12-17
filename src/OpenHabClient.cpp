@@ -1,5 +1,6 @@
 #include "OpenHabClient.h"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -336,6 +337,20 @@ void OpenHabClient::sendCommand(const QString &itemName, const QString &command)
         setLastError({});
         setStatusText(QStringLiteral("Command sent: %1").arg(itemName));
     });
+}
+
+QNetworkReply *OpenHabClient::requestHistory(const QString &item, int days)
+{
+    auto request = makeRequest(QStringLiteral("/rest/persistence/items/") + item);
+    QUrl url = request.url();
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("serviceId"), QStringLiteral("influxdb"));
+    query.addQueryItem(QStringLiteral("starttime"), QDateTime::currentDateTimeUtc()
+                       .addDays(-days).toString(Qt::ISODate));
+    url.setQuery(query);
+    request.setUrl(url);
+    request.setTransferTimeout(30000);
+    return m_network.get(request);
 }
 
 void OpenHabClient::start()

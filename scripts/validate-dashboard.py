@@ -7,7 +7,7 @@ from pathlib import Path
 
 VALID_PANEL_TYPES = {
     "room", "energy", "camera", "mode", "controls", "mqtt",
-    "sonos", "grafana", "irrigationFloorplan", "schematic",
+    "sonos", "energyCharts", "grafana", "irrigationFloorplan", "schematic",
 }
 VALID_CONTROL_KINDS = {
     "switch", "dimmer", "tunablewhite", "whitelight", "color", "shutter", "thermostat", "scene",

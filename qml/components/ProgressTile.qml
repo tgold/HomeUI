@@ -45,7 +45,7 @@ Rectangle {
         var value = n * scaleValue
         var unit = control.unit ? String(control.unit) : ""
         var format = control.format ? String(control.format).toLowerCase() : ""
-        if (format === "fraction" || unit === "%") {
+        if (format === "fraction" || (unit === "%" && format !== "percentagepoints")) {
             value = Fmt.asPercentValue(value, rawValue, format === "fraction")
         }
         if (invertValue) {

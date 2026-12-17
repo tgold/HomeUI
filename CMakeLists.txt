@@ -112,6 +112,8 @@ set(_homeui_qml_module_args
         qml/components/DropdownTile.qml
         qml/components/EnergyPanel.qml
         qml/components/Format.js
+        qml/components/EnergyCharts.qml
+        qml/components/EnergySeries.js
         qml/components/GrafanaPanel.qml
         qml/components/HistorySparkline.qml
         qml/components/IrrigationFloorplanPanel.qml

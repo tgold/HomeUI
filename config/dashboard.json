@@ -1595,12 +1595,204 @@
       ]
     },
     {
-      "id": "energie-netz",
+      "id": "energie",
       "navLabel": "ENERGIE",
-      "title": "ENERGIE & NETZ",
+      "title": "ENERGIE",
       "layout": "masonry",
       "columns": 3,
       "panels": [
+        {
+          "type": "energyCharts",
+          "title": "Energieverlauf",
+          "columnSpan": 3,
+          "height": 260,
+          "meterHistory": {
+            "bucket": "openhab",
+            "retentionPolicy": "autogen",
+            "production": "evcc_pvEnergy",
+            "meters": [
+              {
+                "importHt": "haushaltsstrom_ht",
+                "importNt": "haushaltsstrom_nt",
+                "export": "haushaltsstrom_einspeisung"
+              },
+              {
+                "importHt": "waermestrom_ht",
+                "importNt": "waermestrom_nt",
+                "export": "waermestrom_einspeisung"
+              }
+            ]
+          }
+        },
+        {
+          "type": "energy",
+          "title": "Energiebilanz",
+          "items": {
+            "pv": "evcc_pvPower",
+            "grid": "evcc_gridPower",
+            "consumption": "evcc_homePower",
+            "battery": "evcc_batterySoC"
+          },
+          "meterHistory": {
+            "bucket": "openhab",
+            "retentionPolicy": "autogen",
+            "production": "evcc_pvEnergy",
+            "meters": [
+              {
+                "importHt": "haushaltsstrom_ht",
+                "importNt": "haushaltsstrom_nt",
+                "export": "haushaltsstrom_einspeisung"
+              },
+              {
+                "importHt": "waermestrom_ht",
+                "importNt": "waermestrom_nt",
+                "export": "waermestrom_einspeisung"
+              }
+            ]
+          }
+        },
+        {
+          "type": "controls",
+          "title": "PV Prognose",
+          "columnSpan": 1,
+          "tilesPerRow": 2,
+          "controls": [
+            {
+              "kind": "value",
+              "label": "Heute",
+              "iconText": "H",
+              "accentColor": "#fbbf24",
+              "item": "ForecastSolarHome_Today",
+              "format": "energy"
+            },
+            {
+              "kind": "value",
+              "label": "Rest heute",
+              "iconText": "R",
+              "accentColor": "#fbbf24",
+              "item": "ForecastSolarHome_Remaining",
+              "format": "energy"
+            },
+            {
+              "kind": "value",
+              "label": "Morgen",
+              "iconText": "M",
+              "accentColor": "#fbbf24",
+              "item": "ForecastSolarHome_Tomorrow",
+              "format": "energy"
+            },
+            {
+              "kind": "value",
+              "label": "Jetzt",
+              "iconText": "J",
+              "accentColor": "#fbbf24",
+              "item": "ForecastSolarHome_Power_Estimate",
+              "format": "power"
+            }
+          ]
+        },
+        {
+          "type": "controls",
+          "title": "E-Auto",
+          "columnSpan": 1,
+          "tilesPerRow": 2,
+          "controls": [
+            {
+              "kind": "value",
+              "label": "Fahrzeug",
+              "iconText": "F",
+              "accentColor": "#38bdf8",
+              "item": "evcc_loadpoint0_vehicleName"
+            },
+            {
+              "kind": "progress",
+              "label": "Ladestand",
+              "accentColor": "#22c55e",
+              "item": "evcc_loadpoint0_vehicleSoC",
+              "format": "fraction",
+              "unit": "%",
+              "decimals": 0
+            },
+            {
+              "kind": "value",
+              "label": "Verbunden",
+              "iconText": "V",
+              "accentColor": "#22c55e",
+              "item": "evcc_loadpoint0_vehicleConnected",
+              "valueMap": {
+                "ON": "Ja",
+                "OFF": "Nein"
+              }
+            },
+            {
+              "kind": "value",
+              "label": "Ladevorgang",
+              "iconText": "L",
+              "accentColor": "#22c55e",
+              "item": "evcc_loadpoint0_charging",
+              "valueMap": {
+                "ON": "Aktiv",
+                "OFF": "Inaktiv"
+              }
+            },
+            {
+              "kind": "value",
+              "label": "Lademodus",
+              "iconText": "L",
+              "accentColor": "#a855f7",
+              "item": "evcc_loadpoint0_mode"
+            },
+            {
+              "kind": "value",
+              "label": "Geladen",
+              "iconText": "G",
+              "accentColor": "#38bdf8",
+              "item": "evcc_loadpoint0_chargedEnergy",
+              "format": "energy"
+            },
+            {
+              "kind": "value",
+              "label": "Wallbox",
+              "iconText": "W",
+              "accentColor": "#38bdf8",
+              "item": "evcc_loadpoint0_chargePower",
+              "format": "power"
+            },
+            {
+              "kind": "value",
+              "label": "Ladestrom",
+              "iconText": "A",
+              "accentColor": "#38bdf8",
+              "item": "evcc_loadpoint0_chargeCurrent",
+              "decimals": 1
+            }
+          ]
+        },
+        {
+          "type": "controls",
+          "title": "Hausspeicher",
+          "columnSpan": 1,
+          "tilesPerRow": 2,
+          "controls": [
+            {
+              "kind": "progress",
+              "label": "Hausspeicher",
+              "accentColor": "#22c55e",
+              "item": "evcc_batterySoC",
+              "format": "fraction",
+              "unit": "%",
+              "decimals": 0
+            },
+            {
+              "kind": "value",
+              "label": "Leistung",
+              "iconText": "S",
+              "accentColor": "#22c55e",
+              "item": "evcc_batteryPower",
+              "format": "power"
+            }
+          ]
+        },
         {
           "type": "controls",
           "title": "Verbrauchszaehler",
@@ -1669,34 +1861,187 @@
               "scale": 1000
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "navLabel": "NETWORK",
+      "title": "NETWORK",
+      "layout": "masonry",
+      "columns": 3,
+      "panels": [
         {
           "type": "controls",
-          "title": "NAS",
+          "title": "NAS Speicher",
           "columnSpan": 1,
-          "tilesPerRow": 1,
+          "tilesPerRow": 2,
           "controls": [
             {
               "kind": "progress",
-              "label": "NAS Volume",
+              "label": "Belegt",
+              "accentColor": "#22c55e",
+              "item": "nasUsedPercent",
+              "format": "percentagePoints",
+              "unit": "%",
+              "decimals": 1
+            },
+            {
+              "kind": "value",
+              "label": "Frei",
+              "iconText": "F",
+              "accentColor": "#22c55e",
+              "item": "nasFreeGiB",
+              "unit": "GiB",
+              "decimals": 1
+            },
+            {
+              "kind": "value",
+              "label": "Belegt",
+              "iconText": "B",
               "accentColor": "#fbbf24",
-              "item": "nasVolumeUsed",
-              "maxItem": "nasVolumeSize",
-              "scale": 0.000003814697265625,
-              "unit": "GB",
-              "decimals": 2
+              "item": "nasUsedGiB",
+              "unit": "GiB",
+              "decimals": 1
+            },
+            {
+              "kind": "value",
+              "label": "Gesamt",
+              "iconText": "G",
+              "accentColor": "#38bdf8",
+              "item": "nasTotalGiB",
+              "unit": "GiB",
+              "decimals": 1
+            }
+          ]
+        },
+        {
+          "type": "controls",
+          "title": "NAS System",
+          "columnSpan": 1,
+          "tilesPerRow": 2,
+          "controls": [
+            {
+              "kind": "value",
+              "label": "Status",
+              "iconText": "S",
+              "accentColor": "#22c55e",
+              "item": "nasAlert"
+            },
+            {
+              "kind": "value",
+              "label": "Temperatur",
+              "iconText": "T",
+              "accentColor": "#f97316",
+              "item": "nasTemperature",
+              "unit": "°C",
+              "decimals": 0
             },
             {
               "kind": "progress",
-              "label": "NAS CPU Usage",
+              "label": "CPU",
               "accentColor": "#22c55e",
-              "item": "nasCpuIdle",
-              "invert": true,
-              "invertBase": 100,
-              "min": 0,
-              "max": 100,
+              "item": "nasCpuUsed",
+              "format": "percentagePoints",
               "unit": "%",
-              "decimals": 2
+              "decimals": 1
+            },
+            {
+              "kind": "progress",
+              "label": "RAM",
+              "accentColor": "#22c55e",
+              "item": "nasRamUsed",
+              "format": "percentagePoints",
+              "unit": "%",
+              "decimals": 1
+            }
+          ]
+        },
+        {
+          "type": "controls",
+          "title": "NAS Festplatten",
+          "columnSpan": 1,
+          "tilesPerRow": 2,
+          "controls": [
+            {
+              "kind": "value",
+              "label": "Disk 1 Temperatur",
+              "iconText": "D",
+              "accentColor": "#f97316",
+              "item": "nasDisk1Temperature",
+              "unit": "°C",
+              "decimals": 0
+            },
+            {
+              "kind": "progress",
+              "label": "Disk 1 Auslastung",
+              "accentColor": "#22c55e",
+              "item": "nasDisk1Load",
+              "format": "percentagePoints",
+              "unit": "%",
+              "decimals": 1
+            },
+            {
+              "kind": "value",
+              "label": "Disk 2 Temperatur",
+              "iconText": "D",
+              "accentColor": "#f97316",
+              "item": "nasDisk2Temperature",
+              "unit": "°C",
+              "decimals": 0
+            },
+            {
+              "kind": "progress",
+              "label": "Disk 2 Auslastung",
+              "accentColor": "#22c55e",
+              "item": "nasDisk2Load",
+              "format": "percentagePoints",
+              "unit": "%",
+              "decimals": 1
+            }
+          ]
+        },
+        {
+          "type": "controls",
+          "title": "NAS Datenraten",
+          "columnSpan": 3,
+          "tilesPerRow": 4,
+          "controls": [
+            {
+              "kind": "value",
+              "label": "Lesen",
+              "iconText": "L",
+              "accentColor": "#38bdf8",
+              "item": "nasReadRate",
+              "unit": "MiB/s",
+              "decimals": 3
+            },
+            {
+              "kind": "value",
+              "label": "Schreiben",
+              "iconText": "S",
+              "accentColor": "#fbbf24",
+              "item": "nasWriteRate",
+              "unit": "MiB/s",
+              "decimals": 3
+            },
+            {
+              "kind": "value",
+              "label": "Empfang",
+              "iconText": "E",
+              "accentColor": "#38bdf8",
+              "item": "nasRxRate",
+              "unit": "MiB/s",
+              "decimals": 3
+            },
+            {
+              "kind": "value",
+              "label": "Senden",
+              "iconText": "S",
+              "accentColor": "#fbbf24",
+              "item": "nasTxRate",
+              "unit": "MiB/s",
+              "decimals": 3
             }
           ]
         },
@@ -1704,7 +2049,7 @@
           "type": "controls",
           "title": "Fritzbox",
           "columnSpan": 3,
-          "tilesPerRow": 5,
+          "tilesPerRow": 6,
           "controls": [
             {
               "kind": "value",

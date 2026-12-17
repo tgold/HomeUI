@@ -117,8 +117,13 @@ Item {
     Component {
         id: masonryPageComponent
 
-        Item {
+        Flickable {
             id: masonryRoot
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.VerticalFlick
+            contentWidth: width
+            contentHeight: Math.max(height, contentItem.childrenRect.height + 2 * margins)
             anchors.fill: parent
 
             readonly property int margins: Fmt.pageMargin

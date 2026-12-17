@@ -39,6 +39,7 @@ public:
     int itemCount() const;
     int stateRevision() const;
 
+    QNetworkReply *requestHistory(const QString &item, int days);
     void setAccessToken(const QString &accessToken);
     Q_INVOKABLE QString itemState(const QString &itemName, const QString &fallback = QString()) const;
     Q_INVOKABLE bool itemIsOn(const QString &itemName, bool fallback = false) const;

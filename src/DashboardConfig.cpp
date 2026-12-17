@@ -69,6 +69,7 @@ const QStringList ValidPanelTypes = {
     QStringLiteral("controls"),
     QStringLiteral("mqtt"),
     QStringLiteral("sonos"),
+    QStringLiteral("energyCharts"),
     QStringLiteral("grafana"),
     QStringLiteral("irrigationFloorplan"),
     QStringLiteral("schematic"),

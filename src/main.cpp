@@ -409,6 +409,7 @@ int main(int argc, char *argv[])
 
     OpenHabClient openHabClient;
     InfluxHistoryClient influxHistoryClient;
+    influxHistoryClient.setHistoryFallback(&openHabClient);
     if (parser.isSet(openHabUrlOption)) {
         openHabClient.setBaseUrl(parser.value(openHabUrlOption));
     }
