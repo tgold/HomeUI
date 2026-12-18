@@ -39,6 +39,8 @@ TestCase {
     QtObject {
         id: fake
         property int serial: 0
+        property int canceled: 0
+        function cancelRequest(id) { canceled = id }
         signal chartReady(int requestId, var data)
         function fetchChart(items, days, bucket, policy) { return ++serial }
     }
@@ -49,6 +51,22 @@ TestCase {
         history: config
         client: fake
         active: true
+    }
+    function test_leaveAndReturn() {
+        chart.refresh()
+        var id = chart.pending
+        verify(id > 0)
+        chart.active = false
+        compare(fake.canceled, id)
+        compare(chart.pending, 0)
+        chart.refresh()
+        fake.chartReady(id, {})
+        compare(fake.serial, id)
+        compare(chart.pending, 0)
+        chart.active = true
+        tryVerify(() => chart.pending > id)
+        chart.select(1)
+        compare(fake.canceled, id + 1)
     }
     function test_switchViews() {
         var t = Date.now()

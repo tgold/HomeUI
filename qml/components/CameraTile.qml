@@ -14,7 +14,7 @@ Rectangle {
     property string snapshotUrl: cameraUrl(cameraConfig.snapshotUrlItem, cameraConfig.snapshotUrl)
 
     function cameraUrl(item, fallback) {
-        if (item && openhab) {
+        if (root.active && item && openhab) {
             var revision = openhab.stateRevision
             var url = openhab.itemState(item, "")
             if (/^https?:\/\//i.test(url))

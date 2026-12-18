@@ -69,6 +69,7 @@ Item {
         id: roomPanelComponent
 
         RoomPanel {
+            active: root.pageCurrent
             openhab: root.openhab
             title: root.value(["title"], "Room")
             subtitle: root.value(["subtitle"], "")
@@ -127,6 +128,7 @@ Item {
         id: controlsPanelComponent
 
         ControlsPanel {
+            active: root.pageCurrent
             openhab: root.openhab
             mqtt: root.mqtt
             title: root.value(["title"], "Controls")
@@ -140,6 +142,7 @@ Item {
         id: mqttPanelComponent
 
         MqttPanel {
+            active: root.pageCurrent
             mqtt: root.mqtt
             title: root.value(["title"], "MQTT")
             items: root.value(["items"], [])
@@ -151,6 +154,7 @@ Item {
 
         SonosPanel {
             openhab: root.openhab
+            active: root.pageCurrent
             sonosClient: root.sonos
             title: root.value(["title"], "Sonos")
             columnSpan: root.value(["columnSpan"], 1)
@@ -218,6 +222,7 @@ Item {
         id: schematicPanelComponent
 
         SchematicPanel {
+            active: root.pageCurrent
             openhab: root.openhab
             mqtt: root.mqtt
             title: root.value(["title"], "Schema")

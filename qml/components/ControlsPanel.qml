@@ -9,8 +9,9 @@ Rectangle {
     property var controls: []
     property var openhab: null
     property var mqtt: null
-    property int stateRevision: openhab ? openhab.stateRevision : 0
-    property int messageRevision: mqtt && mqtt.messageRevision !== undefined ? mqtt.messageRevision : 0
+    property bool active: true
+    property int stateRevision: active && openhab ? openhab.stateRevision : -1
+    property int messageRevision: active && mqtt && mqtt.messageRevision !== undefined ? mqtt.messageRevision : 0
 
     // Number of tiles to render per row. 0 means auto: as many as fit at
     // ~140px per tile inside the panel width.

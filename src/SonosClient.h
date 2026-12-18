@@ -21,6 +21,7 @@ public:
     int pollIntervalMs() const;
     void setPollIntervalMs(int intervalMs);
 
+    Q_INVOKABLE void releaseZone(const QString &hostOrUrl);
     Q_INVOKABLE void ensureZone(const QString &hostOrUrl);
     Q_INVOKABLE int zoneRevision(const QString &hostOrUrl) const;
     Q_INVOKABLE QVariantMap zoneState(const QString &hostOrUrl) const;
@@ -106,6 +107,7 @@ private:
     void applyZoneUpdate(const QString &host, const std::function<bool(ZoneData &)> &updater);
 
     QNetworkAccessManager m_network;
+    QHash<QString, int> m_subscribers;
     QHash<QString, ZoneData> m_zones;
     QTimer m_pollTimer;
     int m_pollIntervalMs = 2000;

@@ -31,7 +31,7 @@ Rectangle {
     property var openhab: null
     property var sonosClient: null
     property string host: ""
-    property int stateRevision: openhab ? openhab.stateRevision : 0
+    property int stateRevision: active && openhab ? openhab.stateRevision : -1
     property int directRevision: 0
     property int favoritesRevision: 0
     readonly property bool usingDirectSonos: sonosClient && host.trim().length > 0
@@ -319,25 +319,37 @@ Rectangle {
         seed: root.title
     }
 
-    Component.onCompleted: {
-        if (usingDirectSonos && sonosClient) {
-            sonosClient.ensureZone(host)
-            sonosClient.refreshFavorites(host)
-            directRevision = sonosClient.zoneRevision(host)
-            favoritesRevision = sonosClient.favoritesRevision(host)
-        }
-    }
-    onHostChanged: {
-        if (usingDirectSonos && sonosClient) {
-            sonosClient.ensureZone(host)
-            sonosClient.refreshFavorites(host)
-            directRevision = sonosClient.zoneRevision(host)
-            favoritesRevision = sonosClient.favoritesRevision(host)
-        }
+    property bool active: false
+    property bool initialized: false
+    property var subscribedClient: null
+    property string subscribedHost: ""
+
+    function unsubscribe() {
+        if (subscribedClient) subscribedClient.releaseZone(subscribedHost)
+        subscribedClient = null
     }
 
+    function updateSubscription() {
+        unsubscribe()
+        if (!initialized || !active || !sonosClient || !host.trim()) return
+        subscribedClient = sonosClient
+        subscribedHost = host
+        sonosClient.ensureZone(host)
+        directRevision = sonosClient.zoneRevision(host)
+        favoritesRevision = sonosClient.favoritesRevision(host)
+    }
+
+    Component.onCompleted: {
+        initialized = true
+        updateSubscription()
+    }
+    Component.onDestruction: unsubscribe()
+    onActiveChanged: updateSubscription()
+    onHostChanged: updateSubscription()
+    onSonosClientChanged: updateSubscription()
+
     Connections {
-        target: sonosClient
+        target: root.active ? sonosClient : null
         ignoreUnknownSignals: true
         function onZoneUpdated(updatedHost) {
             if (!root.usingDirectSonos || !updatedHost) {
@@ -411,7 +423,7 @@ Rectangle {
                     id: artLoader
                     anchors.fill: parent
                     anchors.margins: 4
-                    source: root.albumArtUrl
+                    source: root.active ? root.albumArtUrl : ""
                     fillMode: Image.PreserveAspectFit
                     visible: false
                     asynchronous: true
@@ -437,7 +449,7 @@ Rectangle {
                 Image {
                     anchors.fill: parent
                     anchors.margins: 4
-                    source: root.displayedArtUrl
+                    source: root.active ? root.displayedArtUrl : ""
                     fillMode: Image.PreserveAspectFit
                     visible: root.displayedArtUrl.length > 0
                     asynchronous: false

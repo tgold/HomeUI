@@ -585,7 +585,8 @@ ApplicationWindow {
                 openhab: openhabClient
                 sonos: sonosClient
                 mqtt: mqttClient
-                pageCurrent: swipeView.currentIndex === index
+                pageCurrent: swipeView.currentIndex === index && swipeView.visible
+                             && root.visible && !root.blackoutActive
                 pageNear: Math.abs(swipeView.currentIndex - index) <= 1
             }
         }
