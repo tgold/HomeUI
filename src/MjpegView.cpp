@@ -211,7 +211,7 @@ void MjpegView::start()
     m_fpsTimer.start();
     setLastError({});
     setActive(true);
-    qCInfo(lcMjpeg, "Starting MJPEG stream %s", qPrintable(m_url.toString()));
+    qCInfo(lcMjpeg, "Starting MJPEG stream %s", qPrintable(m_url.host()));
 }
 
 void MjpegView::stop()

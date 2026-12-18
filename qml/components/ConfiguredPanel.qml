@@ -109,8 +109,8 @@ Item {
             active: root.pageCurrent && !root.nightModeActive
             title: root.value(["title"], "Kamera")
             location: root.value(["location"], "")
-            streamUrl: root.value(["streamUrl"], "")
-            snapshotUrl: root.value(["snapshotUrl"], "")
+            openhab: root.openhab
+            cameraConfig: root.panel
             streamFormat: root.value(["format"], "")
             refreshInterval: root.value(["refreshInterval"], 1000)
             ignoreSslErrors: root.boolValue(["ignoreSslErrors"], false)

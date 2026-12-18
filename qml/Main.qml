@@ -39,19 +39,19 @@ ApplicationWindow {
                 || (screenIdle.idle && screenIdle.idleBrightness <= 0))
     readonly property bool wakeTapShield: typeof screenIdle !== "undefined"
             && screenIdle.wakeInputBlocked
-    readonly property string doorbellStreamUrl: {
+    readonly property var doorbellCamera: {
         var _ = dashboardConfig.revision
-        return resolveDoorbellStreamUrl()
+        return resolveDoorbellCamera()
     }
 
-    function resolveDoorbellStreamUrl() {
+    function resolveDoorbellCamera() {
         if (!dashboardConfig.valid || !dashboardConfig.pages) {
-            return ""
+            return null
         }
 
         function firstDoorbellCamera(panels) {
             if (!panels) {
-                return ""
+                return null
             }
             for (var i = 0; i < panels.length; ++i) {
                 var panel = panels[i]
@@ -59,15 +59,14 @@ ApplicationWindow {
                     continue
                 }
                 var title = String(panel.title || "").toLowerCase()
-                var stream = String(panel.streamUrl || "")
-                if (stream.length === 0) {
+                if (!panel.streamUrl && !panel.streamUrlItem) {
                     continue
                 }
                 if (title.indexOf("tuerklingel") !== -1 || title.indexOf("doorbell") !== -1) {
-                    return stream
+                    return panel
                 }
             }
-            return ""
+            return null
         }
 
         for (var p = 0; p < dashboardConfig.pages.length; ++p) {
@@ -77,7 +76,7 @@ ApplicationWindow {
             }
 
             var direct = firstDoorbellCamera(page.panels)
-            if (direct.length > 0) {
+            if (direct) {
                 return direct
             }
 
@@ -85,14 +84,14 @@ ApplicationWindow {
                 for (var c = 0; c < page.columns.length; ++c) {
                     var column = page.columns[c]
                     var nested = firstDoorbellCamera(column ? column.panels : null)
-                    if (nested.length > 0) {
+                    if (nested) {
                         return nested
                     }
                 }
             }
         }
 
-        return ""
+        return null
     }
 
     function appendRawEvent(rawEvent) {
@@ -553,7 +552,8 @@ ApplicationWindow {
                 active: doorbellPopup.opened
                 title: "Tuerklingel"
                 location: "Einfahrt"
-                streamUrl: root.doorbellStreamUrl
+                openhab: openhabClient
+                cameraConfig: root.doorbellCamera || ({})
                 streamFormat: "mjpeg"
                 refreshInterval: 1000
             }

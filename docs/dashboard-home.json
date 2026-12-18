@@ -263,7 +263,8 @@
           "location": "Einfahrt",
           "height": 300,
           "format": "mjpeg",
-          "streamUrl": "http://192.168.0.23:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.Stream.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=2&StmKey=%22b9ff7f89f0b9be9b8971831856023748%22",
+          "streamUrlItem": "Surveillance_Snapshot_Live_Uri_Mjpeg_Http",
+          "snapshotUrlItem": "Surveillance_Snapshot_Uri_Static",
           "snapshotUrl": "http://192.168.0.23:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.SnapShot&version=1&method=TakeSnapshot&cameraId=2&StmKey=%22b9ff7f89f0b9be9b8971831856023748%22",
           "refreshInterval": 1000
         },
@@ -1775,7 +1776,8 @@
               "location": "Einfahrt",
               "height": 400,
               "format": "mjpeg",
-              "streamUrl": "http://192.168.0.23:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.Stream.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=2&StmKey=%22b9ff7f89f0b9be9b8971831856023748%22"
+              "streamUrlItem": "Surveillance_Snapshot_Live_Uri_Mjpeg_Http",
+              "snapshotUrlItem": "Surveillance_Snapshot_Uri_Static"
             },
             {
               "type": "controls",
@@ -1783,29 +1785,40 @@
               "controls": [
                 {
                   "kind": "scene",
-                  "label": "Tuer 1",
+                  "label": "Tür öffnen",
                   "iconText": "T",
                   "accentColor": "#22c55e",
                   "item": "Doorbell_OpenDoor1",
                   "command": "ON"
                 },
                 {
+                  "kind": "scene",
                   "label": "Licht",
                   "iconText": "L",
                   "accentColor": "#fbbf24",
-                  "item": "Doorbell_Light"
+                  "item": "Doorbell_Light",
+                  "command": "ON"
                 },
                 {
+                  "kind": "value",
                   "label": "Klingel",
                   "iconText": "K",
                   "accentColor": "#ef4444",
                   "item": "Doorbell_Pressed"
                 },
                 {
+                  "kind": "value",
                   "label": "Bewegung",
                   "iconText": "M",
                   "accentColor": "#38bdf8",
-                  "item": "Doorbell_Motion"
+                  "item": "Surveillance_Event_Motion"
+                },
+                {
+                  "kind": "value",
+                  "label": "Aufnahme",
+                  "iconText": "R",
+                  "accentColor": "#ef4444",
+                  "item": "Surveillance_Recording"
                 }
               ]
             }
@@ -1820,7 +1833,8 @@
               "location": "Einfahrt",
               "height": 400,
               "format": "mjpeg",
-              "streamUrl": "http://192.168.0.23:5000/webapi/entry.cgi?api=SYNO.SurveillanceStation.Stream.VideoStreaming&version=1&method=Stream&format=mjpeg&cameraId=3&StmKey=%22b4727ec4ec4a08a7dabea6480d773dea%22"
+              "streamUrlItem": "Surveillance_Carport_Snapshot_Live_Uri_Mjpeg_Http",
+              "snapshotUrlItem": "Surveillance_Carport_Snapshot_Uri_Static"
             },
             {
               "type": "controls",
@@ -1830,13 +1844,14 @@
                   "label": "Kamera",
                   "iconText": "C",
                   "accentColor": "#22c55e",
-                  "item": "Surveillance_Enabled"
+                  "item": "Surveillance_Carport_Enabled"
                 },
                 {
+                  "kind": "value",
                   "label": "Aufnahme",
                   "iconText": "R",
                   "accentColor": "#ef4444",
-                  "item": "Surveillance_Recording"
+                  "item": "Surveillance_Carport_Recording"
                 },
                 {
                   "label": "Home Mode",
@@ -1845,10 +1860,11 @@
                   "item": "Surveillance_HomeMode"
                 },
                 {
+                  "kind": "value",
                   "label": "Bewegung",
                   "iconText": "M",
                   "accentColor": "#38bdf8",
-                  "item": "Surveillance_Event_Motion"
+                  "item": "Surveillance_Carport_Event_Motion"
                 }
               ]
             }
