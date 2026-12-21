@@ -3,7 +3,8 @@
 #include "MjpegView.h"
 #include "OpenHabClient.h"
 #include "SonosClient.h"
-#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -39,13 +40,14 @@ int main(int argc, char **argv)
     QObject::connect(reply, &QNetworkReply::finished, reply, [reply] {
         reply->deleteLater();
         config.setSourcePath("/dashboard.json");
-        QFile file(config.sourcePath());
-        if (!reply->error() && file.open(QIODevice::WriteOnly)) {
-            file.write(reply->readAll());
-            file.close();
-        }
-        if (config.reload())
+        const auto data = reply->readAll();
+        if (reply->error()) {
+            const auto detail = QJsonDocument::fromJson(data).object().value("error").toString();
+            config.reportLoadError(QStringLiteral("Could not fetch /dashboard.json. %1")
+                .arg(detail.isEmpty() ? reply->errorString() : detail));
+        } else if (config.loadJson(data)) {
             client.start();
+        }
         engine.load(QUrl("qrc:/HomeUI/qml/Main.qml"));
     });
     return app.exec();

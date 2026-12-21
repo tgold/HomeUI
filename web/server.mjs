@@ -12,7 +12,7 @@ const files = new Map(Object.entries({
 }))
 
 function config() {
-  return JSON.parse(readFileSync(HOMEUI_CONFIG,'utf8'), (key,value)=>{
+  return JSON.parse(readFileSync(HOMEUI_CONFIG,'utf8').replace(/^\uFEFF/,''), (key,value)=>{
     if (/password|credential|secret|token|apikey|authorization|^host$|^user(name)?$/i.test(key)) return
     if (/url$/i.test(key) || (typeof value==='string' && /^(https?|rtsp|mqtt|wss?):/i.test(value)))
       return key==='baseUrl' ? 'about:blank' : ''
@@ -39,7 +39,18 @@ export const server = createServer(async (req,res)=>{
     }
     if (req.method==='GET' && path==='/dashboard.json') {
       res.setHeader('Content-Type','application/json')
-      return res.end(JSON.stringify(config()))
+      try {
+        return res.end(JSON.stringify(config()))
+      } catch (error) {
+        const reason = error instanceof SyntaxError ? 'invalid JSON' : ({
+          EISDIR:'a directory was mounted instead of a file',
+          EACCES:'the container user cannot read the file',
+          ENOENT:'file missing'
+        })[error.code] || 'read failed'
+        console.error('Dashboard configuration:',HOMEUI_CONFIG,reason)
+        res.statusCode=500
+        return res.end(JSON.stringify({error:'Check the dashboard.json mount: '+reason+'.'}))
+      }
     }
     const headers={Accept:'application/json'}
     if (HOMEUI_OPENHAB_TOKEN) headers.Authorization='Bearer '+HOMEUI_OPENHAB_TOKEN

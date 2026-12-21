@@ -95,21 +95,61 @@ docs/
 
 On Raspberry Pi OS or another Debian-based system, install Qt 6 development packages through the distribution packages or the Qt online installer.
 
-For Raspberry Pi OS / Debian / Ubuntu, the easiest setup is:
+## Build directly on the Raspberry Pi
+
+For the native touchscreen app, run these commands on Raspberry Pi OS
+with a desktop session. You can compile over SSH. Run the preview from
+a terminal on the Pi's desktop so it opens on the attached display.
+
+### First checkout from the NAS
+
+Skip this step if you already have a checkout. Run the remaining commands
+from the HomeUI repository root.
 
 ```sh
-./scripts/install-pi-deps.sh
+sudo apt update
+sudo apt install -y git
+git clone --branch main http://nas:3001/thomas/HomeUI.git
+cd HomeUI
 ```
 
-## Build and run
+### Install dependencies and compile
+
+The setup script installs the compiler, CMake and Qt. It also tries to
+build Qt MQTT from source if the package is unavailable. Check the CMake
+output for `MQTT integration enabled` if your dashboard uses MQTT.
 
 ```sh
-cmake -S . -B build-gcc -DCMAKE_CXX_COMPILER=g++
-cmake --build build-gcc
-HOMEUI_OPENHAB_URL=http://openhabian:8080 ./build-gcc/homeui
+bash scripts/install-pi-deps.sh
+cmake -S . -B build-gcc -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
+cmake --build build-gcc --parallel 2
+./build-gcc/homeui --help
 ```
 
-The app opens fullscreen by default for kiosk-style touchscreen use.
+If the Pi runs low on memory, retry with `cmake --build build-gcc --parallel 1`.
+The executable is `build-gcc/homeui`.
+
+### Preview and install
+
+For a fullscreen preview without openHAB or MQTT, run the following
+from the desktop and press Alt+F4 to close the window.
+
+```sh
+./build-gcc/homeui --config config/dashboard.json --no-openhab --no-mqtt
+```
+
+To connect to openHAB, replace the example address with your server address.
+
+```sh
+HOMEUI_OPENHAB_URL=http://192.168.0.95:8080 ./build-gcc/homeui --config config/dashboard.json
+```
+
+For startup at login and subsequent updates, follow the
+[Pi deployment guide](docs/deployment.md). For browser access, the
+[web container build](docs/web.md#install-on-the-pi) runs on the Pi
+using a separately compiled WebAssembly bundle.
+
+## Other build options
 
 ### Cross-build for Raspberry Pi (Docker)
 

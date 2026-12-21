@@ -1,4 +1,7 @@
 #include "DashboardConfig.h"
+#ifdef Q_OS_WASM
+#include <emscripten/val.h>
+#endif
 
 #include <QCoreApplication>
 #include <QDir>
@@ -272,35 +275,41 @@ QString DashboardConfig::resolveAssetUrl(const QString &path) const
 
 bool DashboardConfig::reload()
 {
+#ifdef Q_OS_WASM
+    emscripten::val::global("location").call<void>("reload");
+    return false;
+#else
     QFile file(m_sourcePath);
     if (!file.open(QIODevice::ReadOnly)) {
-        setPages({});
-        setTheme(QStringLiteral("default"));
-        setTitle({});
-        setValid(false);
-        setErrorText(QStringLiteral("Unable to open dashboard config '%1': %2").arg(m_sourcePath, file.errorString()));
+        reportLoadError(QStringLiteral("Unable to open dashboard config '%1': %2").arg(m_sourcePath, file.errorString()));
         return false;
     }
+    return loadJson(file.readAll());
+#endif
+}
 
+void DashboardConfig::reportLoadError(const QString &message)
+{
+    setPages({});
+    setTheme(QStringLiteral("default"));
+    setTitle({});
+    setValid(false);
+    setErrorText(message);
+}
+
+bool DashboardConfig::loadJson(const QByteArray &data)
+{
     QJsonParseError parseError;
-    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
+    const QJsonDocument doc = QJsonDocument::fromJson(data, &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
-        setPages({});
-        setTheme(QStringLiteral("default"));
-        setTitle({});
-        setValid(false);
-        setErrorText(QStringLiteral("Dashboard config '%1' is not valid JSON: %2").arg(m_sourcePath, parseError.errorString()));
+        reportLoadError(QStringLiteral("Dashboard config '%1' is not valid JSON: %2").arg(m_sourcePath, parseError.errorString()));
         return false;
     }
 
     const QVariantMap config = doc.object().toVariantMap();
     QString validationError;
     if (!validateConfig(config, &validationError)) {
-        setPages({});
-        setTheme(QStringLiteral("default"));
-        setTitle({});
-        setValid(false);
-        setErrorText(QStringLiteral("Dashboard config '%1' failed validation: %2").arg(m_sourcePath, validationError));
+        reportLoadError(QStringLiteral("Dashboard config '%1' failed validation: %2").arg(m_sourcePath, validationError));
         return false;
     }
 

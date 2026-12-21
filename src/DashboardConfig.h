@@ -35,6 +35,8 @@ public:
     void setWatching(bool watching);
 
     Q_INVOKABLE bool reload();
+    bool loadJson(const QByteArray &data);
+    void reportLoadError(const QString &message);
     Q_INVOKABLE QString resolveAssetUrl(const QString &path) const;
 
 signals:

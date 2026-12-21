@@ -12,4 +12,9 @@ services:
       HOMEUI_OPENHAB_TOKEN: "${HOMEUI_OPENHAB_TOKEN:-}"
       HOMEUI_COMMANDS: "${HOMEUI_COMMANDS:-off}"
     volumes:
-      - /etc/homeui/dashboard.json:/config/dashboard.json:ro
+      - type: bind
+        source: ${HOMEUI_DASHBOARD_PATH:-/etc/homeui/dashboard.json}
+        target: /config/dashboard.json
+        read_only: true
+        bind:
+          create_host_path: false

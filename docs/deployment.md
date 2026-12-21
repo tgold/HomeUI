@@ -2,20 +2,35 @@
 
 Milestone 6 turns the dashboard into a kiosk-grade app that auto-starts on boot, dims the screen when nobody is in front of it, reloads its config on edit, and logs to the journal.
 
-## TL;DR for a fresh Raspberry Pi OS install
+## Build and install on Raspberry Pi OS
+
+Follow [Build directly on the Raspberry Pi](../README.md#build-directly-on-the-raspberry-pi)
+to clone from Gitea, install dependencies and compile. Close the preview,
+then run these commands from the repository root as the desktop user.
 
 ```sh
-git clone https://github.com/tgold/HomeUI.git
-cd HomeUI
-./scripts/install-pi-deps.sh         # compilers, Qt, qtmqtt
-cmake -S . -B build-gcc -DCMAKE_CXX_COMPILER=g++
-cmake --build build-gcc
-./scripts/install-service.sh         # binary + /etc/homeui/dashboard.json + user service
+bash scripts/install-service.sh
 systemctl --user start homeui.service
 journalctl --user -u homeui -f
 ```
 
 After this the dashboard restarts on every login (`loginctl enable-linger` keeps it alive without an interactive session) and respawns within five seconds of a crash.
+
+## Rebuild after pulling changes
+
+For the default user service, run this from the same checkout. The installer
+keeps your existing `/etc/homeui/dashboard.json` and user environment file.
+If you changed the dashboard layout in Git, merge those changes into the
+installed JSON separately.
+
+```sh
+git pull --ff-only &&
+cmake -S . -B build-gcc -DCMAKE_BUILD_TYPE=Release &&
+cmake --build build-gcc --parallel 2 &&
+bash scripts/install-service.sh &&
+systemctl --user restart homeui.service
+systemctl --user status homeui.service --no-pager
+```
 
 ## What `install-service.sh` does
 
