@@ -18,7 +18,8 @@ Rectangle {
     property string lightItem: ""
     property string hueItem: ""
     property string shutterItem: ""
-    property int stateRevision: openhab ? openhab.stateRevision : 0
+    property bool active: true
+    property int stateRevision: active && openhab ? openhab.stateRevision : -1
     readonly property string effectiveTemperature: Fmt.temperature(itemState(temperatureItem, temperature))
     readonly property string effectiveHumidity: Fmt.humidity(itemState(humidityItem, humidity))
     readonly property string effectiveLightState: itemState(lightItem, lightOn ? "ON" : "OFF")

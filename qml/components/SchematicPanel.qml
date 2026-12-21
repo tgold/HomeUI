@@ -14,7 +14,8 @@ Rectangle {
     property var mqtt: null
     property int leftGutterWidth: 168
     property int rightGutterWidth: 172
-    property int stateRevision: openhab ? openhab.stateRevision : 0
+    property bool active: true
+    property int stateRevision: active && openhab ? openhab.stateRevision : -1
 
     readonly property string bundledSchematicSource:
             "qrc:/qt/qml/HomeUI/assets/heat-pump-schematic.png"

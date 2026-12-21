@@ -2,7 +2,7 @@
 
 #include <QNetworkAccessManager>
 #include <QObject>
-#include <QSet>
+#include <QHash>
 #include <QStringList>
 #include <QUrl>
 #include <QVariantMap>
@@ -53,6 +53,8 @@ public:
     bool configured() const;
     bool usesInfluxV2() const;
 
+    Q_INVOKABLE void cancelRequest(int id);
+    Q_INVOKABLE void cancelDailyMeans(const QString &item);
     Q_INVOKABLE void fetchDailyMeans(const QString &itemName,
                                      const QString &measurement,
                                      int days,
@@ -111,6 +113,7 @@ private:
     QString m_bucket;
     QString m_database;
     QString m_retentionPolicy;
-    QSet<QString> m_inFlight;
+    QHash<QString, QNetworkReply *> m_inFlight;
+    QMultiHash<int, QNetworkReply *> m_requests;
     int m_counterRequestId = 0;
 };

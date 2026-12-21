@@ -571,6 +571,21 @@ static QVariantList persistenceSeries(const QByteArray &body, bool counters)
     return result;
 }
 
+void InfluxHistoryClient::cancelRequest(int id)
+{
+    // abort() can emit finished synchronously and modify the map.
+    const auto replies = m_requests.values(id);
+    m_requests.remove(id);
+    for (auto *reply : replies)
+        reply->abort();
+}
+
+void InfluxHistoryClient::cancelDailyMeans(const QString &item)
+{
+    if (auto *reply = m_inFlight.take(item.trimmed()))
+        reply->abort();
+}
+
 int InfluxHistoryClient::fetchChart(const QStringList &items, int days, const QString &bucket,
                                     const QString &policy)
 {
@@ -604,8 +619,10 @@ int InfluxHistoryClient::fetchChart(const QStringList &items, int days, const QS
                   .arg(escapeFluxString(database), range, escapeFluxString(item), period, fn);
         auto *reply = fallback ? m_openHab->requestHistory(item, counters ? qBound(2, days, 30) + 2 : 1)
                                : postQuery(item, query, v1, database, policy, 20000);
+        m_requests.insert(id, reply);
         connect(reply, &QNetworkReply::finished, this, [this, batch, id, item, reply, v1, fallback, counters] {
             reply->deleteLater();
+            if (!m_requests.remove(id, reply)) return;
             if (reply->error() == QNetworkReply::NoError) {
                 QString error;
                 const auto body = reply->readAll();
@@ -640,13 +657,17 @@ void InfluxHistoryClient::fetchDailyMeans(const QString &itemName,
         return;
     }
 
-    m_inFlight.insert(item);
 
     const bool influxV1 = !usesInfluxV2();
     const QString query = influxV1 ? buildInfluxQlQuery(item, measurement, days, filterByItemTag)
                                    : buildFluxQuery(item, measurement, days, filterByItemTag);
     QNetworkReply *reply = postQuery(item, query, influxV1, databaseName(), m_retentionPolicy);
+    m_inFlight.insert(item, reply);
     connect(reply, &QNetworkReply::finished, this, [this, item, reply, influxV1]() {
+        if (m_inFlight.value(item) != reply) {
+            reply->deleteLater();
+            return;
+        }
         finishRequest(item, reply, influxV1);
     });
 }
@@ -707,9 +728,11 @@ int InfluxHistoryClient::fetchDailyCounterDeltas(const QStringList &items,
                            readToday ? QString() : QStringLiteral("  |> last()\n"));
 
             QNetworkReply *reply = postQuery(item, query, influxV1, database, policy, 15000);
+            m_requests.insert(requestId, reply);
             connect(reply, &QNetworkReply::finished, this, [this, reply, influxV1, item, baseline, resettable,
                                                            readings, batch, requestId, day]() {
                 reply->deleteLater();
+                if (!m_requests.remove(requestId, reply)) return;
                 if (reply->error() == QNetworkReply::NoError) {
                     const QByteArray body = reply->readAll();
                     QString error;

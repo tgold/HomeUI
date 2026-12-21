@@ -14,8 +14,8 @@ Rectangle {
     property string pvDayItem: ""
     property string consumptionDayItem: ""
     property var meterHistory: null
-    property bool active: true
-    property int stateRevision: openhab ? openhab.stateRevision : 0
+    property bool active: false
+    property int stateRevision: active && openhab ? openhab.stateRevision : -1
 
     readonly property var influx: typeof influxHistoryClient !== "undefined" ? influxHistoryClient : null
     readonly property var meters: meterHistory && meterHistory.meters ? meterHistory.meters : []
@@ -33,7 +33,17 @@ Rectangle {
         name: "homeui.energy"
     }
 
+    function cancelCounters() {
+        if (!counterRequestId || !influx) return
+        influx.cancelRequest(counterRequestId)
+        counterRequestId = 0
+        lastCounterRequestAt = 0
+    }
+    onActiveChanged: if (!active) cancelCounters()
+    Component.onDestruction: cancelCounters()
+
     function refreshMeterHistory() {
+        if (!active || !useMeterHistory || !influx) return
         var day = Qt.formatDate(new Date(), "yyyy-MM-dd")
         if (day !== counterDay) {
             counterDay = day
@@ -79,7 +89,7 @@ Rectangle {
     }
 
     onMeterHistoryChanged: {
-        counterRequestId = 0
+        cancelCounters()
         counterDeltas = ({})
         lastCounterRequestAt = 0
         if (meterRefreshTimer && meterRefreshTimer.running) {

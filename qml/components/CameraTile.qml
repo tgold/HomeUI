@@ -8,8 +8,21 @@ Rectangle {
 
     property string title: "Kamera"
     property string location: ""
-    property string streamUrl: ""
-    property string snapshotUrl: ""
+    property var openhab: null
+    property var cameraConfig: ({})
+    property string streamUrl: cameraUrl(cameraConfig.streamUrlItem, cameraConfig.streamUrl)
+    property string snapshotUrl: cameraUrl(cameraConfig.snapshotUrlItem, cameraConfig.snapshotUrl)
+
+    function cameraUrl(item, fallback) {
+        if (root.active && item && openhab) {
+            var revision = openhab.stateRevision
+            var url = openhab.itemState(item, "")
+            if (/^https?:\/\//i.test(url))
+                return url
+        }
+        return fallback || ""
+    }
+
     property int refreshInterval: 1000
     property string streamFormat: ""
     property bool ignoreSslErrors: false
@@ -31,8 +44,10 @@ Rectangle {
     readonly property bool frameMode: dashboardConfig.lcars
     readonly property color backdrop: frameMode ? "#000000" : "#1e293b"
 
+    readonly property string displayedFormat: snapshot.visible ? "snapshot" : effectiveFormat
+
     function statusLabel() {
-        switch (root.effectiveFormat) {
+        switch (root.displayedFormat) {
         case "mjpeg":
             if (mjpeg.lastError && mjpeg.lastError.length > 0) {
                 return "MJPEG error: " + mjpeg.lastError
@@ -55,20 +70,20 @@ Rectangle {
     }
 
     function statusRate() {
-        if (root.effectiveFormat === "mjpeg") {
+        if (root.displayedFormat === "mjpeg") {
             return mjpeg.frameRate > 0 ? mjpeg.frameRate.toFixed(1) + " fps" : "--"
         }
-        if (root.effectiveFormat === "snapshot") {
+        if (root.displayedFormat === "snapshot") {
             return Math.max(250, root.refreshInterval) + " ms"
         }
         return "16:9"
     }
 
     function statusTone() {
-        if (root.effectiveFormat === "mjpeg") {
+        if (root.displayedFormat === "mjpeg") {
             return mjpeg.active && mjpeg.frameCount > 0 ? "#99CC99" : "#FF9900"
         }
-        if (root.effectiveFormat === "snapshot") {
+        if (root.displayedFormat === "snapshot") {
             return snapshot.status === Image.Ready ? "#99CC99" : "#FF9900"
         }
         return "#CC9966"
@@ -401,22 +416,11 @@ Rectangle {
             backdropColor: root.backdrop
         }
 
-        Connections {
-            target: root
-            function onActiveChanged() {
-                if (!root.active || root.effectiveFormat !== "mjpeg" || root.streamUrl.length === 0) {
-                    return
-                }
-                var stream = root.streamUrl
-                mjpeg.url = ""
-                mjpeg.url = stream
-            }
-        }
-
         Image {
             id: snapshot
             anchors.fill: parent
-            visible: root.effectiveFormat === "snapshot" && root.snapshotUrl.length > 0
+            visible: root.snapshotUrl.length > 0 && (root.effectiveFormat === "snapshot"
+                     || (root.effectiveFormat === "mjpeg" && (!root.streamUrl || mjpeg.lastError.length > 0)))
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             cache: false
@@ -436,7 +440,7 @@ Rectangle {
 
         Item {
             anchors.fill: parent
-            visible: root.effectiveFormat === "placeholder"
+            visible: root.displayedFormat === "placeholder"
 
             Rectangle {
                 anchors.left: parent.left
@@ -505,10 +509,10 @@ Rectangle {
                     Layout.preferredHeight: 8
                     radius: 4
                     color: {
-                        if (root.effectiveFormat === "mjpeg") {
+                        if (root.displayedFormat === "mjpeg") {
                             return mjpeg.active && mjpeg.frameCount > 0 ? "#22c55e" : "#fbbf24"
                         }
-                        if (root.effectiveFormat === "snapshot") {
+                        if (root.displayedFormat === "snapshot") {
                             return snapshot.status === Image.Ready ? "#22c55e" : "#fbbf24"
                         }
                         return "#94a3b8"

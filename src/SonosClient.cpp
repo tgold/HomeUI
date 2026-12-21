@@ -263,9 +263,20 @@ void SonosClient::ensureZone(const QString &hostOrUrl)
         m_zones.insert(host, zone);
     }
 
+    if (++m_subscribers[host] > 1) return;
     startPoll();
     pollZone(host);
     refreshFavorites(host);
+}
+
+void SonosClient::releaseZone(const QString &hostOrUrl)
+{
+    const QString host = normalizeHost(hostOrUrl);
+    auto it = m_subscribers.find(host);
+    if (it != m_subscribers.end() && --it.value() == 0)
+        m_subscribers.erase(it);
+    if (m_subscribers.isEmpty())
+        m_pollTimer.stop();
 }
 
 int SonosClient::zoneRevision(const QString &hostOrUrl) const
@@ -803,7 +814,7 @@ void SonosClient::startPoll()
 
 void SonosClient::pollAllZones()
 {
-    const auto keys = m_zones.keys();
+    const auto keys = m_subscribers.keys();
     for (const QString &host : keys) {
         pollZone(host);
     }
@@ -811,7 +822,7 @@ void SonosClient::pollAllZones()
 
 void SonosClient::pollZone(const QString &host)
 {
-    if (!m_zones.contains(host)) {
+    if (!m_subscribers.contains(host)) {
         return;
     }
 

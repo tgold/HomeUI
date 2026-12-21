@@ -23,7 +23,6 @@ Rectangle {
     property bool active: true            // false when SwipeView page is off-screen
 
     // ---- Internal state ----------------------------------------------------
-    property string _heldSource: ""
     property int _cacheBuster: 0
     property int _renderWidth: 0
     property int _renderHeight: 0
@@ -114,8 +113,8 @@ Rectangle {
     onActiveChanged: {
         if (root.active) {
             resizeDebounce.restart()
-        } else if (rendered.source.length > 0) {
-            root._heldSource = rendered.source
+        } else {
+            resizeDebounce.stop()
         }
     }
 
@@ -183,7 +182,7 @@ Rectangle {
                 asynchronous: true
                 cache: false
                 smooth: true
-                source: root.active ? root._computeUrl() : root._heldSource
+                source: root.active ? root._computeUrl() : ""
             }
 
             // Loading overlay

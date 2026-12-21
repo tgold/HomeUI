@@ -191,6 +191,7 @@ Renders a live camera feed inside the dashboard tile. The actual rendering mode 
 
 Fields:
 
+- `streamUrlItem` and `snapshotUrlItem` name openHAB String items containing HTTP(S) URLs. Changes take effect automatically. Literal URLs below serve as defaults when an item is unavailable. In MJPEG mode the tile polls snapshots while the stream URL is missing or the player reports an error.
 - `streamUrl` - HTTP URL to a `multipart/x-mixed-replace` MJPEG stream. The tile auto-reconnects on transport errors (`reconnectInterval` 3 s by default).
 - `snapshotUrl` - URL that returns a single JPEG each call. Used as the visible source when `format` is `"snapshot"`.
 - `format` (optional) - explicit override of `mjpeg`, `snapshot`, or `placeholder`. Detection from `streamUrl` / `snapshotUrl` is fine for most cases; only set this if you want to force one path.

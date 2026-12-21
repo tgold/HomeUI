@@ -7,7 +7,7 @@ Rectangle {
     id: root
 
     property var openhab: null
-    property bool active: true
+    property bool active: false
     property string title: "Bewaesserung"
     property string imageSource: ""
     property var zones: []
@@ -23,7 +23,7 @@ Rectangle {
     property var autoIrrigationDaysOptions: [1, 2, 3, 5, 7, 10, 14]
     property string lastIrrigationItem: ""
     property var history: ({})
-    property int stateRevision: openhab ? openhab.stateRevision : 0
+    property int stateRevision: active && openhab ? openhab.stateRevision : -1
 
     readonly property var influx: typeof influxHistoryClient !== "undefined" ? influxHistoryClient : null
     readonly property bool historyRequested: history && history.enabled === true
@@ -354,12 +354,22 @@ Rectangle {
         }
     }
     onHistoryChanged: applyHistoryConfig()
+    function cancelHistory() {
+        if (!influx) return
+        for (var item in historyLoading) {
+            if (historyLoading[item]) influx.cancelDailyMeans(item)
+        }
+        historyLoading = ({})
+    }
+    Component.onDestruction: cancelHistory()
     onHistoryEnabledChanged: {
+        if (!historyEnabled) cancelHistory()
         if (historyEnabled && root.active) {
             refreshHistory()
         }
     }
     onActiveChanged: {
+        if (!active) cancelHistory()
         if (root.active && root.historyEnabled) {
             refreshHistory()
         }
@@ -373,7 +383,7 @@ Rectangle {
     }
 
     Connections {
-        enabled: root.influx !== null
+        enabled: root.active && root.historyEnabled && root.influx !== null
         target: root.influx
         function onDailyMeansReady(itemName, values, error) {
             var item = String(itemName)

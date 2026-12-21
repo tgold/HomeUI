@@ -8,7 +8,8 @@ Rectangle {
     property string title: "MQTT"
     property var items: []
     property var mqtt: null
-    property int messageRevision: mqtt && mqtt.messageRevision !== undefined ? mqtt.messageRevision : 0
+    property bool active: true
+    property int messageRevision: active && mqtt.messageRevision !== undefined ? mqtt.messageRevision : 0
 
     function topicValue(topic, fallback) {
         messageRevision

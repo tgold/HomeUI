@@ -24,8 +24,16 @@ Rectangle {
     readonly property bool dual: view === 0 || view === 2
     readonly property string unit: view === 3 ? "kWh" : view === 4 ? "%" : "kW"
 
+    function cancelPending() {
+        if (pending && client) client.cancelRequest(pending)
+        pending = 0
+    }
+    onActiveChanged: if (!active) cancelPending()
+    Component.onDestruction: cancelPending()
+
     function refresh() {
         if (!active || !history) return
+        cancelPending()
         pending = client ? client.fetchChart(Series.inputs(view, history), days,
                                              history.bucket, history.retentionPolicy) : 0
         message = !pending ? "InfluxDB nicht konfiguriert" : curves.length ? "" : "Lade Verlauf ..."
@@ -39,7 +47,7 @@ Rectangle {
     Connections {
         target: root.client
         function onChartReady(requestId, data) {
-            if (requestId !== root.pending) return
+            if (!root.active || requestId !== root.pending) return
             root.pending = 0
             root.now = Date.now()
             root.curves = Series.calculate(root.view, root.history, data, root.now)
