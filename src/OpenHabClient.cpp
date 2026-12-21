@@ -243,6 +243,12 @@ void OpenHabClient::refreshItems()
         return;
     }
 
+#ifdef Q_OS_WASM
+    if (m_loading)
+        return;
+    m_loading = true;
+    if (!m_connected)
+#endif
     setStatusText(QStringLiteral("Loading OpenHAB items"));
     const QNetworkRequest request = makeRequest(QStringLiteral("/rest/items"));
     qCDebug(lcOpenHab, "GET %s", qUtf8Printable(request.url().toString()));
@@ -250,6 +256,10 @@ void OpenHabClient::refreshItems()
     QNetworkReply *reply = m_network.get(request);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
         reply->deleteLater();
+#ifdef Q_OS_WASM
+        m_loading = false;
+        QTimer::singleShot(2000, this, &OpenHabClient::refreshItems);
+#endif
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (reply->error() != QNetworkReply::NoError) {
             const QByteArray body = reply->readAll();
@@ -367,7 +377,9 @@ QNetworkRequest OpenHabClient::makeRequest(const QString &path, const QByteArray
 {
     QNetworkRequest request(makeUrl(path));
     request.setRawHeader("Accept", acceptHeader);
+#ifndef Q_OS_WASM
     request.setRawHeader("User-Agent", "HomeUI/0.1");
+#endif
     if (!m_accessToken.isEmpty()) {
         request.setRawHeader("Authorization", QByteArray("Bearer ") + m_accessToken.toUtf8());
     }
@@ -476,6 +488,9 @@ void OpenHabClient::parseItemsResponse(const QByteArray &body)
 
 void OpenHabClient::connectEventStream()
 {
+#ifdef Q_OS_WASM
+    return;
+#endif
     if (!m_enabled || m_eventReply || m_eventStreamPaused) {
         return;
     }

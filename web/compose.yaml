@@ -1,0 +1,15 @@
+name: homeui-web
+services:
+  dashboard:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "${HOMEUI_BIND_IP:-127.0.0.1}:8088:8088"
+    environment:
+      HOMEUI_HOST: "${HOMEUI_HOST:-localhost:8088}"
+      HOMEUI_OPENHAB_URL: "${HOMEUI_OPENHAB_URL:-}"
+      HOMEUI_OPENHAB_TOKEN: "${HOMEUI_OPENHAB_TOKEN:-}"
+      HOMEUI_COMMANDS: "${HOMEUI_COMMANDS:-off}"
+    volumes:
+      - /etc/homeui/dashboard.json:/config/dashboard.json:ro

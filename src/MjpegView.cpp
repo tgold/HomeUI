@@ -3,7 +3,9 @@
 #include <QLoggingCategory>
 #include <QNetworkRequest>
 #include <QPainter>
+#if QT_CONFIG(ssl)
 #include <QSslConfiguration>
+#endif
 
 namespace {
 Q_LOGGING_CATEGORY(lcMjpeg, "homeui.mjpeg")
@@ -186,13 +188,16 @@ void MjpegView::start()
     request.setRawHeader("Accept", "multipart/x-mixed-replace,image/jpeg,*/*");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
+#if QT_CONFIG(ssl)
     if (m_ignoreSslErrors) {
         QSslConfiguration config = QSslConfiguration::defaultConfiguration();
         config.setPeerVerifyMode(QSslSocket::VerifyNone);
         request.setSslConfiguration(config);
     }
 
+#endif
     m_reply = m_network.get(request);
+#if QT_CONFIG(ssl)
     if (m_ignoreSslErrors) {
         connect(m_reply, &QNetworkReply::sslErrors, m_reply,
                 [this](const QList<QSslError> &) {
@@ -201,6 +206,7 @@ void MjpegView::start()
                     }
                 });
     }
+#endif
     connect(m_reply, &QNetworkReply::readyRead, this, &MjpegView::onReadyRead);
     connect(m_reply, &QNetworkReply::finished, this, &MjpegView::onFinished);
 

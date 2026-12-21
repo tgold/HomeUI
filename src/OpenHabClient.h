@@ -85,6 +85,9 @@ private:
     QUrl m_baseUrl;
     QString m_accessToken;
     bool m_enabled = true;
+#ifdef Q_OS_WASM
+    bool m_loading = false;
+#endif
     bool m_connected = false;
     bool m_eventStreamConnected = false;
     bool m_eventStreamPaused = false;

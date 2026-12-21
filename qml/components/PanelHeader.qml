@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import HomeUI 1.0
+import HomeUI 1.0 as Dashboard
 
 // Panel title row. The default skin is plain text. LCARS draws a colored
 // pill bar with black caps, and puts the live detail (temperature, location)
@@ -102,7 +102,7 @@ Item {
                 color: "#000000"
                 font.pixelSize: 15
                 font.bold: true
-                font.family: Theme.fontFamily
+                font.family: Dashboard.Theme.fontFamily
                 elide: Text.ElideRight
             }
         }
@@ -113,7 +113,7 @@ Item {
             color: (dashboardConfig.lcars ? "#99CCFF" : "#f8fafc")
             font.pixelSize: 20
             font.bold: true
-            font.family: Theme.fontFamily
+            font.family: Dashboard.Theme.fontFamily
             Layout.alignment: Qt.AlignVCenter
         }
     }

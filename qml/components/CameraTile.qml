@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import HomeUI 1.0
+import HomeUI 1.0 as Dashboard
 import "Format.js" as Fmt
 
 Rectangle {
@@ -392,7 +392,7 @@ Rectangle {
         anchors.fill: parent
         clip: true
 
-        MjpegView {
+        Dashboard.MjpegView {
             id: mjpeg
             anchors.fill: parent
             visible: root.effectiveFormat === "mjpeg" && root.streamUrl.length > 0

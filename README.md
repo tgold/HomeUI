@@ -4,6 +4,8 @@ Native OpenHAB touchscreen dashboard prototype for Raspberry Pi wall panels.
 
 An experimental [iPhone build and desktop preview](docs/iphone.md) shares the Qt controls and openHAB client.
 
+The [WebAssembly build](docs/web.md) serves the wall dashboard from a Raspberry Pi container.
+
 ## Current prototype
 
 This repository currently contains the Milestone 6 production shell:

@@ -245,6 +245,11 @@ QString DashboardConfig::resolveAssetUrl(const QString &path) const
     }
 
     const QFileInfo pathInfo(trimmed);
+#ifdef Q_OS_WASM
+    const QString resource = QStringLiteral(":/HomeUI/assets/") + pathInfo.fileName();
+    if (QFile::exists(resource))
+        return QStringLiteral("qrc") + resource;
+#endif
     if (pathInfo.isAbsolute()) {
         if (QFileInfo::exists(pathInfo.absoluteFilePath())) {
             return localFileUrl(pathInfo.absoluteFilePath());
